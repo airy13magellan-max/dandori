@@ -1,25 +1,64 @@
-/* dandori アプリ本体ロジック */
+/* dandori v4 — n8n × PPT 風ビジュアルフロー・エディタ */
 (function () {
   "use strict";
 
   const CATALOG = window.DANDORI_CATALOG;
   const EX = window.DandoriExporter;
 
-  const STORAGE_KEY = "dandori_app_state_v2";
+  const STORAGE_KEY = "dandori_app_state_v4";
   const THEME_KEY = "dandori_theme_v2";
-  const QS_KEY = "dandori_quickstart_v3";
+  const LAYOUT_KEY = "dandori_layout_v4";
   const ICON_BASE = window.DANDORI_ICON_BASE || "../assets/icons/";
 
   const KIND_ICONS = {
-    trigger: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>',
-    input: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
-    ai: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/></svg>',
-    branch: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>',
-    output: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
+    trigger: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>',
+    input: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+    ai: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/></svg>',
+    branch: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>',
+    output: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
+  };
+
+  /* ブロックをタップした際にワンタップで選べる詳細プリセット */
+  const KIND_PRESETS = {
+    trigger: [
+      { label: "手で始める", name: "手で始める", prompt: "作業を始めたいときに手動で開始する。" },
+      { label: "毎朝9時", name: "毎朝始める", prompt: "毎朝、仕事を始める前に始める（決まった時刻に動かすときは本格版の案内に沿って設定する）。" },
+      { label: "会議のあと", name: "会議のあとに始める", prompt: "会議が終わったら始める。" },
+      { label: "問い合わせ受信", name: "問い合わせが溜まったら", prompt: "問い合わせが溜まったときに始める。" },
+    ],
+    input: [
+      { label: "メールを貼る", name: "メールを貼ってもらう", prompt: "問い合わせメールの本文を1通以上、まとめて貼ってもらう。" },
+      { label: "議事録を貼る", name: "議事録を受け取る", prompt: "議事録か会議メモを貼ってもらう。" },
+      { label: "ネタメモを貼る", name: "ネタのメモを受け取る", prompt: "自分で体験した話や数字のメモを貼ってもらう。" },
+      { label: "文章を貼る", name: "材料を受け取る", prompt: "対象の文章やメモを貼ってもらう。" },
+    ],
+    ai: [
+      { label: "分類＋緊急度", name: "種類と緊急度を付ける", prompt: "各メールを「見積」「不具合」「その他」に分け、緊急度を高・中・低で付ける。理由を1行添える。" },
+      { label: "返信の下書き", name: "返信の下書きを作る", prompt: "丁寧な敬語で返信の下書きを作る。約束できない日付や金額は書かない。送信はしない。" },
+      { label: "決定と宿題抽出", name: "決定と宿題を抜き出す", prompt: "決まったこと、宿題（担当者・期限）、まだ決まっていないことに分けて抜き出す。期限が無いものは「未定」と書く。" },
+      { label: "5行で要約", name: "要点を5行でまとめる", prompt: "参加していない人向けに、要点を5行以内で分かりやすくまとめる。" },
+      { label: "SNS 3案作成", name: "X の投稿を3案作る", prompt: "140字以内で3案。1案目は結論から、2案目は数字から、3案目は問いかけから始める。" },
+    ],
+    branch: [
+      { label: "緊急度「高」で分岐", name: "緊急度で分ける", prompt: "緊急度が「高」のものは次の手順で返信の下書きを作る。それ以外は一覧に入れるだけ。" },
+      { label: "金額・重要度で分岐", name: "条件で分ける", prompt: "条件に当てはまるものだけ詳しい対応案を作り、それ以外は一覧にまとめる。" },
+    ],
+    output: [
+      { label: "一覧表で出す", name: "一覧の表にする", prompt: "件名・種類・緊急度・理由・対応案の表で出す。" },
+      { label: "表＋5行まとめ", name: "表とまとめを出す", prompt: "宿題の表（内容・担当・期限）と、5行のまとめを出す。" },
+      { label: "下書きを並べる", name: "案を並べて出す", prompt: "作った下書きを見出しつきで並べる。送信・投稿はしない。" },
+    ],
+  };
+
+  const TEMPLATE_SHORT_LABELS = {
+    "inquiry-triage": "メール仕分け",
+    "minutes-to-tasks": "議事録→タスク",
+    "one-source-three-posts": "SNS 3本作成",
+    "morning-brief": "朝のまとめ（アプリ）",
   };
 
   const GUIDE_KINDS = [
-    { id: "trigger", label: "起動", role: "始める合図", sample: "例：毎朝9時 / 手動" },
+    { id: "trigger", label: "起動", role: "始める合図", sample: "例：手動 / 毎朝9時" },
     { id: "input", label: "受け取る", role: "材料を読む", sample: "例：メール・メモ・Gmail" },
     { id: "ai", label: "AIで処理", role: "分類・要約・下書き", sample: "例：緊急度判定＋返信案" },
     { id: "branch", label: "分ける", role: "条件で分岐", sample: "例：急ぎだけ手順5へ" },
@@ -27,10 +66,10 @@
   ];
 
   const SLIDES = [
-    { id: "flow", kicker: "1 / 4", title: "並べて、渡すだけ。", sub: "0円・登録不要・ブラウザ完結" },
-    { id: "kinds", kicker: "2 / 4", title: "ブロックは5種類。", sub: "タップして役割を確認" },
-    { id: "apps", kicker: "3 / 4", title: "押して直し、アプリ連携。", sub: "18アプリ対応・ドラッグ並替" },
-    { id: "handover", kicker: "4 / 4", title: "できたら Claude へ。", sub: "3通りの渡し方から選択", showTryBtn: true },
+    { id: "flow", kicker: "1 / 4", title: "ブロックを矢印でつなぐだけ。", sub: "左パレットや ＋ から追加" },
+    { id: "kinds", kicker: "2 / 4", title: "操作は5アイコン。", sub: "タップして役割を確認" },
+    { id: "apps", kicker: "3 / 4", title: "18アプリも1タップ追加。", sub: "ブロックを押すと詳細を選べる" },
+    { id: "handover", kicker: "4 / 4", title: "試運転して Claude へ。", sub: "チャット／スキル／試運転", showTryBtn: true },
   ];
 
   const BLANK_STEPS = [
@@ -44,9 +83,15 @@
   function nextId(prefix) {
     return `${prefix}_${Date.now().toString(36)}_${uidCounter++}`;
   }
-
   function clone(obj) {
     return JSON.parse(JSON.stringify(obj));
+  }
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
   }
 
   function makeWorkflowFromTemplate(tmpl, customName) {
@@ -70,50 +115,84 @@
     return {
       activeId: first.id,
       workflows: [first],
-      selectedStepId: first.steps[2] ? first.steps[2].id : first.steps[0].id,
       activeOutputTab: "chat",
     };
   }
 
-  function loadQuickstart() {
+  function loadState() {
     try {
-      const raw = localStorage.getItem(QS_KEY);
-      if (raw) return JSON.parse(raw);
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.workflows) && parsed.workflows.length > 0) {
+          return parsed;
+        }
+      }
     } catch (_) {}
-    return { inspect: false, try: false, copy: false, dismissed: false };
+    return createInitialState();
+  }
+
+  function loadLayout() {
+    if (window.innerWidth <= 960) return "vertical";
+    try {
+      const saved = localStorage.getItem(LAYOUT_KEY);
+      if (saved === "vertical" || saved === "horizontal") return saved;
+    } catch (_) {}
+    return "horizontal";
   }
 
   let state = loadState();
-  let qsState = loadQuickstart();
-  let undoStack = [];
-  let redoStack = [];
-  let appPickerContext = { mode: "add", insertIndex: null, stepId: null };
+  let layoutMode = loadLayout();
+  let selectedStepId = null; // 初期は閉じてフロー全体を一望させる
+  let exportOpen = false;
+  let pickerContext = { mode: "insert", insertIndex: null, stepId: null };
   let newModalChoice = "blank";
   let slideIndex = 0;
   let guideSelectedKind = "ai";
   let lastModalTrigger = null;
+  let undoStack = [];
+  let redoStack = [];
+  let dragPayload = null;
+  let execStates = {}; // stepId -> "running" | "done"
+  let execTimers = [];
   let toastTimer = null;
-  let dragStepId = null;
 
   const els = {
-    quickstartBar: document.getElementById("quickstart-bar"),
-    btnQsGuide: document.getElementById("btn-qs-guide"),
-    btnQsDismiss: document.getElementById("btn-qs-dismiss"),
-    workspace: document.getElementById("workspace"),
-    wfSwitcher: document.getElementById("wf-switcher"),
     wfNameInput: document.getElementById("wf-name-input"),
-    wfMetaRow: document.getElementById("wf-meta-row"),
-    issuesPanel: document.getElementById("issues-panel"),
-    routeList: document.getElementById("route-list"),
-    btnNew: document.getElementById("btn-new"),
-    btnImport: document.getElementById("btn-import"),
+    wfSwitcher: document.getElementById("wf-switcher"),
     btnUndo: document.getElementById("btn-undo"),
     btnRedo: document.getElementById("btn-redo"),
-    btnTheme: document.getElementById("btn-theme"),
-    btnGuide: document.getElementById("btn-guide"),
+    btnNew: document.getElementById("btn-new"),
+    btnOpenExport: document.getElementById("btn-open-export"),
     btnMore: document.getElementById("btn-more"),
     moreMenu: document.getElementById("more-menu"),
-    btnAddAppStep: document.getElementById("btn-add-app-step"),
+    paletteSidebar: document.getElementById("palette-sidebar"),
+    ptabOps: document.getElementById("ptab-ops"),
+    ptabApps: document.getElementById("ptab-apps"),
+    paletteOpsPane: document.getElementById("palette-ops-pane"),
+    paletteAppsPane: document.getElementById("palette-apps-pane"),
+    paletteOpsGrid: document.getElementById("palette-ops-grid"),
+    paletteAppSearch: document.getElementById("palette-app-search"),
+    paletteAppsGrid: document.getElementById("palette-apps-grid"),
+    btnClosePalette: document.getElementById("btn-close-palette"),
+    templateChips: document.getElementById("template-chips"),
+    statusPill: document.getElementById("status-pill"),
+    btnGuideMini: document.getElementById("btn-guide-mini"),
+    issuesBanner: document.getElementById("issues-banner"),
+    flowBoard: document.getElementById("flow-board"),
+    btnMobileAdd: document.getElementById("btn-mobile-add"),
+    btnTestFlow: document.getElementById("btn-test-flow"),
+    btnLayoutH: document.getElementById("btn-layout-h"),
+    btnLayoutV: document.getElementById("btn-layout-v"),
+    inspectorDrawer: document.getElementById("inspector-drawer"),
+    inspectorBadge: document.getElementById("inspector-badge"),
+    inspectorKicker: document.getElementById("inspector-kicker"),
+    inspectorHeading: document.getElementById("inspector-heading"),
+    inspectorBody: document.getElementById("inspector-body"),
+    inspectorFooter: document.getElementById("inspector-footer"),
+    btnCloseInspector: document.getElementById("btn-close-inspector"),
+    exportDrawer: document.getElementById("export-drawer"),
+    btnCloseExport: document.getElementById("btn-close-export"),
     btnCopyPrimary: document.getElementById("btn-copy-primary"),
     tabChat: document.getElementById("tab-chat"),
     tabSkill: document.getElementById("tab-skill"),
@@ -136,13 +215,14 @@
     btnRunNow: document.getElementById("btn-run-now"),
     btnCopyWithMaterial: document.getElementById("btn-copy-with-material"),
     runResult: document.getElementById("run-result"),
+    modalPicker: document.getElementById("modal-picker"),
+    modalPickerTitle: document.getElementById("modal-picker-title"),
+    pickerSearchInput: document.getElementById("picker-search-input"),
+    pickerContent: document.getElementById("picker-content"),
     modalNew: document.getElementById("modal-new"),
     newWfName: document.getElementById("new-wf-name"),
     templateGrid: document.getElementById("template-grid"),
     btnConfirmNew: document.getElementById("btn-confirm-new"),
-    modalApp: document.getElementById("modal-app"),
-    appSearchInput: document.getElementById("app-search-input"),
-    appPickerList: document.getElementById("app-picker-list"),
     modalImport: document.getElementById("modal-import"),
     importFileInput: document.getElementById("import-file-input"),
     importTextarea: document.getElementById("import-textarea"),
@@ -157,27 +237,10 @@
     toast: document.getElementById("toast"),
   };
 
-  function loadState() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.workflows) && parsed.workflows.length > 0) {
-          return parsed;
-        }
-      }
-    } catch (_) {
-      // localStorage 無効時は既定状態
-    }
-    return createInitialState();
-  }
-
   function saveState() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch (_) {
-      // ignore quota error
-    }
+    } catch (_) {}
   }
 
   function currentWorkflow() {
@@ -203,9 +266,10 @@
     }
     redoStack.push(clone(state));
     state = undoStack.pop();
+    selectedStepId = null;
     saveState();
     renderAll();
-    showToast("ひとつ前の状態に戻しました");
+    showToast("元に戻しました");
   }
 
   function doRedo() {
@@ -215,9 +279,10 @@
     }
     undoStack.push(clone(state));
     state = redoStack.pop();
+    selectedStepId = null;
     saveState();
     renderAll();
-    showToast("操作をやり直しました");
+    showToast("やり直しました");
   }
 
   function updateHistoryButtons() {
@@ -229,9 +294,7 @@
     els.toast.textContent = msg;
     els.toast.classList.add("is-visible");
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      els.toast.classList.remove("is-visible");
-    }, 2400);
+    toastTimer = setTimeout(() => els.toast.classList.remove("is-visible"), 2200);
   }
 
   function initTheme() {
@@ -246,13 +309,12 @@
   }
 
   function toggleTheme() {
-    const current = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
-    const next = current === "dark" ? "light" : "dark";
+    const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", next);
     try {
       localStorage.setItem(THEME_KEY, next);
     } catch (_) {}
-    showToast(next === "dark" ? "ダーク表示に切り替えました" : "ライト表示に切り替えました");
+    showToast(next === "dark" ? "ダーク表示にしました" : "ライト表示にしました");
   }
 
   function getAppIconSrc(appName) {
@@ -264,250 +326,394 @@
     return ICON_BASE + info.icon;
   }
 
-  function escapeHtml(str) {
-    return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+  function getAppExample(app, isRead) {
+    const raw = (isRead ? app.readExample : app.writeExample || app.readExample).split("\n")[0] || "";
+    const idx = raw.indexOf("：");
+    return {
+      name: idx > 0 ? raw.slice(0, idx) : `${app.name}${isRead ? "を読む" : "へ出力"}`,
+      prompt: idx > 0 ? raw.slice(idx + 1) : "",
+    };
   }
 
   /* =========================
-     描画：ヘッダー・メタ・路線図
+     左アイコンパレット描画
      ========================= */
-  function renderSwitcher() {
-    els.wfSwitcher.innerHTML = state.workflows
+  function renderPaletteOps() {
+    const list = Object.values(EX.KIND_INFO);
+    els.paletteOpsGrid.innerHTML = list
       .map(
-        (w) =>
-          `<option value="${escapeHtml(w.id)}" ${w.id === state.activeId ? "selected" : ""}>${escapeHtml(
-            w.name || "無題のワークフロー"
-          )}</option>`
+        (k) => `
+        <button type="button" class="palette-op-btn" draggable="true" data-palette-kind="${k.id}">
+          <span class="palette-op-icon" style="background: var(--kind-${k.id});">${KIND_ICONS[k.id]}</span>
+          <span>
+            <span class="palette-op-name">${k.label}</span>
+            <span class="palette-op-sub">${k.hint}</span>
+          </span>
+        </button>
+      `
       )
       .join("");
   }
 
-  function renderHeaderMeta() {
+  function renderPaletteApps(query) {
+    const q = String(query || "").trim().toLowerCase();
+    const list = CATALOG.apps.filter(
+      (a) => !q || a.name.toLowerCase().includes(q) || a.category.toLowerCase().includes(q)
+    );
+    if (list.length === 0) {
+      els.paletteAppsGrid.innerHTML = `<p class="muted-note" style="grid-column: 1 / -1;">該当なし</p>`;
+      return;
+    }
+    els.paletteAppsGrid.innerHTML = list
+      .map(
+        (a) => `
+        <button type="button" class="palette-app-tile" draggable="true" data-palette-app="${escapeHtml(a.name)}" title="${escapeHtml(
+          a.name
+        )} を追加">
+          <img src="${getAppIconSrc(a.name)}" alt="">
+          <span class="palette-app-label">${escapeHtml(a.name)}</span>
+        </button>
+      `
+      )
+      .join("");
+  }
+
+  /* =========================
+     上部ひな形チップ・ステータス
+     ========================= */
+  function renderTopbar() {
     const wf = currentWorkflow();
     if (document.activeElement !== els.wfNameInput) {
       els.wfNameInput.value = wf.name;
     }
-    const usedApps = EX.getUsedApps(wf.steps, CATALOG.apps);
+    els.wfSwitcher.innerHTML = state.workflows
+      .map(
+        (w) =>
+          `<option value="${escapeHtml(w.id)}" ${w.id === state.activeId ? "selected" : ""}>${escapeHtml(
+            w.name || "無題"
+          )}</option>`
+      )
+      .join("");
+
+    els.templateChips.innerHTML = CATALOG.templates
+      .map(
+        (t) => `
+        <button type="button" class="tmpl-chip" data-quick-tmpl="${escapeHtml(t.id)}" aria-pressed="${
+          wf.templateId === t.id ? "true" : "false"
+        }">${escapeHtml(TEMPLATE_SHORT_LABELS[t.id] || t.name)}</button>
+      `
+      )
+      .join("");
+
     const issues = EX.validateWorkflow(wf, CATALOG.apps);
     const errCount = issues.filter((i) => i.level === "error").length;
     const warnCount = issues.filter((i) => i.level === "warn").length;
 
-    const statusClass = errCount > 0 ? "is-error" : warnCount > 0 ? "is-warn" : "is-ok";
-    const statusText =
+    els.statusPill.className = "status-pill " + (errCount > 0 ? "is-error" : warnCount > 0 ? "is-warn" : "is-ok");
+    els.statusPill.textContent =
       errCount > 0
         ? `要修正 ${errCount}件`
         : warnCount > 0
-        ? `確認ポイント ${warnCount}件`
-        : "書き出しOK";
+        ? `確認 ${warnCount}件`
+        : `手順 ${wf.steps.length} / OK`;
 
-    els.wfMetaRow.innerHTML = `
-      <span class="meta-pill">手順 ${wf.steps.length} / 9</span>
-      <span class="meta-pill">連携アプリ ${usedApps.length}件</span>
-      <span class="meta-pill ${statusClass}">${statusText}</span>
-    `;
-
-    if (issues.length > 0) {
-      els.issuesPanel.hidden = false;
-      els.issuesPanel.classList.toggle("has-error", errCount > 0);
-      els.issuesPanel.innerHTML =
-        "<ul>" + issues.map((i) => `<li>${escapeHtml(i.message)}</li>`).join("") + "</ul>";
+    if (errCount > 0 || warnCount > 0) {
+      els.issuesBanner.hidden = false;
+      els.issuesBanner.classList.toggle("has-error", errCount > 0);
+      els.issuesBanner.textContent = issues.filter((i) => i.level !== "info").map((i) => i.message).join(" / ");
     } else {
-      els.issuesPanel.hidden = true;
-      els.issuesPanel.innerHTML = "";
+      els.issuesBanner.hidden = true;
     }
   }
 
-  function renderRouteList() {
+  /* =========================
+     中央：n8n × PPT フロー図描画
+     ========================= */
+  function arrowSvgMarkup(isVertical) {
+    if (isVertical) {
+      return `
+        <svg class="arrow-svg" width="24" height="58" viewBox="0 0 24 58" fill="none" aria-hidden="true">
+          <path d="M12 2V50" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M6 44L12 53L18 44" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>`;
+    }
+    return `
+      <svg class="arrow-svg" width="72" height="24" viewBox="0 0 72 24" fill="none" aria-hidden="true">
+        <path d="M2 12H64" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M58 6L67 12L58 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>`;
+  }
+
+  function renderFlowBoard() {
     const wf = currentWorkflow();
-    const total = wf.steps.length;
+    const effectiveLayout = window.innerWidth <= 960 ? "vertical" : layoutMode;
+    const isVertical = effectiveLayout === "vertical";
+    els.flowBoard.setAttribute("data-layout", effectiveLayout);
+    els.btnLayoutH.setAttribute("aria-pressed", String(layoutMode === "horizontal"));
+    els.btnLayoutV.setAttribute("aria-pressed", String(layoutMode === "vertical"));
+
     const parts = [];
+    const total = wf.steps.length;
 
     wf.steps.forEach((step, idx) => {
       const num = idx + 1;
-      const isSelected = state.selectedStepId === step.id;
+      const isSelected = selectedStepId === step.id;
       const kindMeta = EX.KIND_INFO[step.kind] || EX.KIND_INFO.ai;
       const appIcon = step.app ? getAppIconSrc(step.app) : "";
-      const appInfo = step.app ? CATALOG.apps.find((a) => a.name === step.app) : null;
+      const execState = execStates[step.id] || "";
+
+      const glyphHtml = appIcon
+        ? `<span class="node-main-glyph is-app"><img src="${appIcon}" alt=""></span>
+           <span class="node-kind-mini" aria-hidden="true">${KIND_ICONS[step.kind] || KIND_ICONS.ai}</span>`
+        : `<span class="node-main-glyph" aria-hidden="true">${KIND_ICONS[step.kind] || KIND_ICONS.ai}</span>`;
 
       let branchHtml = "";
       if (step.kind === "branch") {
         const targets = EX.extractBranchTargets(step.prompt, total);
         if (targets.length > 0) {
           branchHtml =
-            `<div class="branch-chips">` +
+            `<div class="node-branch-tags">` +
             targets
               .map(
                 (t) =>
-                  `<span class="branch-chip ${t.valid ? "" : "is-invalid"}">→ 手順${t.num}${
-                    t.valid ? "" : "（見つかりません）"
-                  }</span>`
+                  `<span class="branch-tag ${t.valid ? "" : "is-invalid"}">→ ${t.num}${t.valid ? "" : "!"}</span>`
               )
               .join("") +
             `</div>`;
         }
       }
 
-      let editorHtml = "";
-      if (isSelected) {
-        const kindBtns = Object.values(EX.KIND_INFO)
-          .map(
-            (k) => `
-            <button type="button" class="kind-btn" data-action="set-kind" data-step-id="${step.id}" data-kind="${k.id}" aria-pressed="${
-              step.kind === k.id ? "true" : "false"
-            }">
-              <span class="kind-dot" style="background: var(--kind-${k.id});"></span>
-              <span>${k.label}</span>
-            </button>`
-          )
-          .join("");
-
-        let branchAssistHtml = "";
-        if (step.kind === "branch") {
-          const otherBtns = wf.steps
-            .map((s, i) =>
-              i !== idx
-                ? `<button type="button" class="mini-chip-btn" data-action="insert-branch-ref" data-step-id="${step.id}" data-ref="手順${
-                    i + 1
-                  }">＋ 手順${i + 1}（${escapeHtml(s.name || "無題")}）</button>`
-                : ""
-            )
-            .join("");
-          branchAssistHtml = `
-            <div class="branch-assist">
-              <span class="branch-assist-label">行き先を挿入：</span>
-              ${otherBtns}
-            </div>`;
-        }
-
-        const appSectionHtml = step.app
-          ? `
-            <div class="app-picker-row">
-              <span class="app-current-box">
-                ${appIcon ? `<img src="${appIcon}" alt="">` : ""}
-                <span>${escapeHtml(step.app)}</span>
-              </span>
-              <button type="button" class="btn" data-action="change-app" data-step-id="${step.id}">アプリを変更</button>
-              <button type="button" class="btn btn-danger" data-action="clear-app" data-step-id="${step.id}">連携を外す</button>
-            </div>
-            ${appInfo ? `<p class="app-connect-note">${escapeHtml(appInfo.connect)}</p>` : ""}
-          `
-          : `
-            <div class="app-picker-row">
-              <button type="button" class="btn" data-action="change-app" data-step-id="${step.id}">＋ アプリとつなぐ（18種類）</button>
-            </div>
-          `;
-
-        editorHtml = `
-          <div class="step-editor">
-            <div class="field">
-              <span class="field-label">手順の種類</span>
-              <div class="kind-grid">${kindBtns}</div>
-            </div>
-
-            <div class="field">
-              <label class="field-label" for="step-name-${step.id}">手順の名前</label>
-              <input id="step-name-${step.id}" class="text-input" type="text" data-field="name" data-step-id="${step.id}" value="${escapeHtml(
-          step.name
-        )}" placeholder="${escapeHtml(kindMeta.defaultName)}">
-            </div>
-
-            <div class="field">
-              <label class="field-label" for="step-prompt-${step.id}">Claude への指示</label>
-              <textarea id="step-prompt-${step.id}" class="text-area" data-field="prompt" data-step-id="${step.id}" placeholder="${escapeHtml(
-          kindMeta.placeholder
-        )}">${escapeHtml(step.prompt)}</textarea>
-              ${branchAssistHtml}
-            </div>
-
-            <div class="field">
-              <span class="field-label">つなぐアプリ（任意）</span>
-              ${appSectionHtml}
-            </div>
-
-            <div class="step-toolbar">
-              <div class="step-toolbar-group">
-                <button type="button" class="btn ${idx === 0 ? "btn-muted-state" : ""}" data-action="move-up" data-step-id="${
-          step.id
-        }" aria-label="手順${num}を1つ上へ">↑ 上へ</button>
-                <button type="button" class="btn ${idx === total - 1 ? "btn-muted-state" : ""}" data-action="move-down" data-step-id="${
-          step.id
-        }" aria-label="手順${num}を1つ下へ">↓ 下へ</button>
-                <button type="button" class="btn" data-action="duplicate" data-step-id="${step.id}">複製</button>
-              </div>
-              <button type="button" class="btn btn-danger" data-action="delete" data-step-id="${step.id}">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                消す
-              </button>
-            </div>
-          </div>
-        `;
-      }
+      const stateClass =
+        (isSelected ? " is-selected" : "") +
+        (execState === "running" ? " is-running" : "") +
+        (execState === "done" ? " is-executed" : "");
 
       parts.push(`
-        <article class="step-card ${isSelected ? "is-selected" : ""}" data-kind="${step.kind}" data-step-id="${step.id}" role="listitem" draggable="true">
-          <div style="display: flex; align-items: stretch;">
-            <span class="drag-handle" title="ドラッグして並べ替え" aria-hidden="true">⋮⋮</span>
-            <button type="button" class="step-head" data-action="toggle-step" data-step-id="${step.id}" aria-expanded="${
-        isSelected ? "true" : "false"
-      }">
-              <span class="step-badge" aria-hidden="true">${KIND_ICONS[step.kind] || KIND_ICONS.ai}</span>
-              <span class="step-summary">
-                <span class="step-summary-top">
-                  <span class="step-num">手順 ${num}</span>
-                  <span class="step-kind-text">${kindMeta.label}</span>
-                  ${
-                    step.app
-                      ? `<span class="step-app-chip">${
-                          appIcon ? `<img src="${appIcon}" alt="">` : ""
-                        }${escapeHtml(step.app)}</span>`
-                      : ""
-                  }
-                </span>
-                <span class="step-name-display" style="display: block;">${escapeHtml(step.name || "（手順名を入力）")}</span>
-                ${
-                  !isSelected
-                    ? `<span class="step-prompt-preview">${escapeHtml(step.prompt || "（指示がまだ書かれていません）")}</span>`
-                    : ""
-                }
-                ${branchHtml}
-              </span>
-              <span class="step-chevron" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-              </span>
-            </button>
+        <div class="flow-node-wrap" role="listitem">
+          <button
+            type="button"
+            class="flow-node-tile${stateClass}"
+            data-kind="${step.kind}"
+            data-step-id="${step.id}"
+            data-action="select-node"
+            draggable="true"
+            aria-pressed="${isSelected ? "true" : "false"}"
+            aria-label="手順${num} ${escapeHtml(step.name || kindMeta.label)} の詳細を開く"
+          >
+            ${idx > 0 ? '<span class="node-port node-port-in" aria-hidden="true"></span>' : ""}
+            <span class="node-port node-port-out" aria-hidden="true"></span>
+            <span class="node-num-badge">${num}</span>
+            ${execState === "done" ? '<span class="node-exec-check" aria-hidden="true">✓</span>' : ""}
+            ${glyphHtml}
+          </button>
+          <div class="node-caption" data-action="select-node" data-step-id="${step.id}">
+            <span class="node-title">${escapeHtml(step.name || kindMeta.defaultName)}</span>
+            <span class="node-sub">${step.app ? escapeHtml(step.app) : kindMeta.label}</span>
+            ${branchHtml}
           </div>
-          ${editorHtml}
-        </article>
+        </div>
       `);
 
-      if (idx < total - 1) {
-        parts.push(`
-          <div class="insert-slot">
-            <button type="button" class="insert-slot-btn" data-action="insert-at" data-index="${idx + 1}">＋ ここに手順を足す</button>
-          </div>
-        `);
-      }
+      // 次のブロックへの矢印 ＋ 途中挿入「＋」
+      parts.push(`
+        <div class="flow-arrow">
+          ${arrowSvgMarkup(isVertical)}
+          <button
+            type="button"
+            class="arrow-plus-btn"
+            data-action="open-insert"
+            data-index="${idx + 1}"
+            title="手順${num}のあとにブロックを挿入"
+            aria-label="手順${num}のあとにブロックを挿入"
+          >＋</button>
+        </div>
+      `);
     });
 
-    els.routeList.innerHTML = parts.join("");
+    // 末尾の点線「＋」ブロック（n8n 風）
+    parts.push(`
+      <div class="flow-end-add-wrap">
+        <button type="button" class="flow-end-add-btn" data-action="open-insert" data-index="${total}" aria-label="末尾にブロックを追加">
+          <span class="flow-end-add-plus" aria-hidden="true">＋</span>
+        </button>
+        <span class="flow-end-add-label">追加</span>
+      </div>
+    `);
+
+    els.flowBoard.innerHTML = parts.join("");
   }
 
   /* =========================
-     描画：右ペイン出力
+     右スライド：ブロック詳細パネル（タップした時だけ開く）
      ========================= */
-  function renderOutputs() {
+  function renderInspector() {
     const wf = currentWorkflow();
-    const chatText = EX.generateChatPrompt(wf, CATALOG.apps);
-    const skillText = EX.generateSkillMarkdown(wf, CATALOG.apps);
-    const scheduleText = EX.generateSchedulePrompt(wf);
+    const stepIdx = wf.steps.findIndex((s) => s.id === selectedStepId);
+    if (stepIdx < 0 || exportOpen) {
+      els.inspectorDrawer.hidden = true;
+      return;
+    }
 
-    els.chatOutput.textContent = chatText;
-    els.skillOutput.textContent = skillText;
-    els.scheduleOutput.textContent = scheduleText;
+    const step = wf.steps[stepIdx];
+    const num = stepIdx + 1;
+    const total = wf.steps.length;
+    const kindMeta = EX.KIND_INFO[step.kind] || EX.KIND_INFO.ai;
+    const appInfo = step.app ? CATALOG.apps.find((a) => a.name === step.app) : null;
+    const appIcon = step.app ? getAppIconSrc(step.app) : "";
+
+    els.inspectorDrawer.hidden = false;
+    els.inspectorKicker.textContent = `手順 ${num} / ${total}・${kindMeta.label}`;
+    els.inspectorHeading.textContent = step.name || kindMeta.defaultName;
+    els.inspectorBadge.style.background = appIcon ? "var(--surface-subtle)" : `var(--kind-${step.kind})`;
+    els.inspectorBadge.innerHTML = appIcon ? `<img src="${appIcon}" alt="">` : KIND_ICONS[step.kind] || KIND_ICONS.ai;
+
+    // 1. アプリ連携時：読む / 書く 2択スイッチ
+    let appBlockHtml = "";
+    if (step.app) {
+      const isRead = step.kind !== "output";
+      appBlockHtml = `
+        <div class="field">
+          <span class="field-label">連携アプリ</span>
+          <div class="app-current-bar">
+            <span class="app-current-info">
+              ${appIcon ? `<img src="${appIcon}" alt="">` : ""}
+              <span>${escapeHtml(step.app)}</span>
+            </span>
+            <div style="display: flex; gap: 4px;">
+              <button type="button" class="mini-chip-btn" data-insp="change-app">変更</button>
+              <button type="button" class="mini-chip-btn" data-insp="clear-app">解除</button>
+            </div>
+          </div>
+          ${appInfo ? `<p class="muted-note">${escapeHtml(appInfo.connect)}</p>` : ""}
+        </div>
+
+        <div class="field">
+          <span class="field-label">アプリでの操作を選ぶ</span>
+          <div class="mode-switch-2">
+            <button type="button" class="mode-btn" data-insp="app-mode" data-mode="read" aria-pressed="${
+              isRead ? "true" : "false"
+            }">⬇ 読む（受け取る）</button>
+            <button type="button" class="mode-btn ${appInfo && appInfo.readOnly ? "btn-muted-state" : ""}" data-insp="app-mode" data-mode="${
+        appInfo && appInfo.readOnly ? "readonly-warn" : "write"
+      }" aria-pressed="${!isRead ? "true" : "false"}">${
+        appInfo && appInfo.readOnly ? "読む専用" : "⬆ 書く（確認あり）"
+      }</button>
+          </div>
+        </div>
+      `;
+    } else {
+      // 操作アイコン5種の切替
+      const kindBtns = Object.values(EX.KIND_INFO)
+        .map(
+          (k) => `
+          <button type="button" class="kind-mini-btn" data-insp="set-kind" data-kind="${k.id}" aria-pressed="${
+            step.kind === k.id ? "true" : "false"
+          }">
+            <span class="kind-dot" style="background: var(--kind-${k.id});"></span>
+            <span>${k.label}</span>
+          </button>
+        `
+        )
+        .join("");
+      appBlockHtml = `
+        <div class="field">
+          <span class="field-label">ブロックの種類</span>
+          <div class="kind-grid-compact">${kindBtns}</div>
+        </div>
+      `;
+    }
+
+    // 2. ワンタップ詳細プリセット（非エンジニアでも選ぶだけで組める！）
+    const presets = KIND_PRESETS[step.kind] || [];
+    let presetHtml = "";
+    if (!step.app && presets.length > 0) {
+      presetHtml = `
+        <div class="field">
+          <span class="field-label">やりたいことを選ぶ（ワンタップ反映）</span>
+          <div class="preset-chips">
+            ${presets
+              .map(
+                (p, i) => `
+              <button type="button" class="preset-chip ${step.name === p.name ? "is-active" : ""}" data-insp="apply-preset" data-preset-idx="${i}">
+                ${escapeHtml(p.label)}
+              </button>
+            `
+              )
+              .join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    // 3. 「分ける」なら行き先ブロックをチップで選択
+    let branchPickHtml = "";
+    if (step.kind === "branch") {
+      const chips = wf.steps
+        .map((s, i) =>
+          i !== stepIdx
+            ? `<button type="button" class="preset-chip" data-insp="add-branch-ref" data-ref="手順${i + 1}">→ ${
+                i + 1
+              }. ${escapeHtml(s.name || "無題")}</button>`
+            : ""
+        )
+        .join("");
+      branchPickHtml = `
+        <div class="field">
+          <span class="field-label">分岐の行き先を選ぶ</span>
+          <div class="preset-chips">${chips}</div>
+        </div>
+      `;
+    }
+
+    // 4. タイトル・アプリ追加・自由編集
+    els.inspectorBody.innerHTML = `
+      ${appBlockHtml}
+      ${presetHtml}
+      ${branchPickHtml}
+
+      <div class="field">
+        <label class="field-label" for="insp-name-input">ブロック名</label>
+        <input id="insp-name-input" class="text-input" type="text" data-insp-field="name" value="${escapeHtml(step.name)}" placeholder="${escapeHtml(
+      kindMeta.defaultName
+    )}">
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="insp-prompt-input">Claude への指示</label>
+        <textarea id="insp-prompt-input" class="text-area" data-insp-field="prompt" placeholder="${escapeHtml(
+      kindMeta.placeholder
+    )}">${escapeHtml(step.prompt)}</textarea>
+      </div>
+
+      ${
+        !step.app
+          ? `<div class="field">
+              <button type="button" class="btn" style="width: 100%;" data-insp="change-app">＋ このブロックにアプリをつなぐ（18種類）</button>
+             </div>`
+          : ""
+      }
+    `;
+
+    els.inspectorFooter.innerHTML = `
+      <div style="display: flex; gap: 6px;">
+        <button type="button" class="btn ${stepIdx === 0 ? "btn-muted-state" : ""}" data-insp="move-prev" aria-label="1つ前へ">← 前へ</button>
+        <button type="button" class="btn ${stepIdx === total - 1 ? "btn-muted-state" : ""}" data-insp="move-next" aria-label="1つ後ろへ">後ろへ →</button>
+        <button type="button" class="btn" data-insp="duplicate">複製</button>
+      </div>
+      <button type="button" class="btn btn-danger" data-insp="delete">消す</button>
+    `;
+  }
+
+  /* =========================
+     右スライド：Claude に渡すドロワー
+     ========================= */
+  function renderExportDrawer() {
+    els.exportDrawer.hidden = !exportOpen;
+    const wf = currentWorkflow();
+
+    els.chatOutput.textContent = EX.generateChatPrompt(wf, CATALOG.apps);
+    els.skillOutput.textContent = EX.generateSkillMarkdown(wf, CATALOG.apps);
+    els.scheduleOutput.textContent = EX.generateSchedulePrompt(wf);
 
     const cleanSkill = EX.sanitizeSkillName(wf.skillName);
     if (document.activeElement !== els.skillNameInput) {
@@ -515,89 +721,254 @@
     }
     els.skillPathHint.textContent = `.claude/skills/${cleanSkill}/SKILL.md`;
 
-    const hasClaudeRuntime = typeof window.claude === "object" && typeof window.claude.complete === "function";
-    els.runEnvNote.textContent = hasClaudeRuntime
+    const hasClaude = typeof window.claude === "object" && typeof window.claude.complete === "function";
+    els.runEnvNote.textContent = hasClaude
       ? "あなたの Claude でその場で試運転（外部送信なし）。"
       : "材料を入れて流れを確認。そのままコピーして Claude へ。";
-  }
 
-  function saveQuickstart() {
-    try {
-      localStorage.setItem(QS_KEY, JSON.stringify(qsState));
-    } catch (_) {}
-  }
-
-  function markQuickstartDone(key) {
-    if (!qsState || qsState[key]) return;
-    qsState[key] = true;
-    saveQuickstart();
-    renderQuickstart();
-    if (qsState.inspect && qsState.try && qsState.copy && !qsState.dismissed) {
-      showToast("3ステップ完了！このまま自分の手順に直せます");
-    }
-  }
-
-  function renderQuickstart() {
-    if (!els.quickstartBar) return;
-    els.quickstartBar.hidden = Boolean(qsState.dismissed);
-    const order = ["inspect", "try", "copy"];
-    const nextKey = order.find((k) => !qsState[k]);
-    els.quickstartBar.querySelectorAll("[data-qs-step]").forEach((btn, idx) => {
-      const k = btn.dataset.qsStep;
-      const done = Boolean(qsState[k]);
-      btn.classList.toggle("is-done", done);
-      btn.classList.toggle("is-current", !done && k === nextKey);
-      const numEl = btn.querySelector(".qs-num");
-      if (numEl) numEl.textContent = done ? "✓" : String(idx + 1);
-    });
-  }
-
-  function spotlightElement(el) {
-    if (!el) return;
-    el.classList.remove("is-spotlight");
-    void el.offsetWidth;
-    el.classList.add("is-spotlight");
-    el.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    setTimeout(() => el.classList.remove("is-spotlight"), 2300);
-  }
-
-  function setMobilePane(target) {
-    els.workspace.setAttribute("data-mobile-pane", target);
-    document.querySelectorAll("[data-mobile-tab]").forEach((b) => {
-      b.setAttribute("aria-selected", String(b.dataset.mobileTab === target));
-    });
-  }
-
-  function renderOutputTabs() {
     const active = state.activeOutputTab || "chat";
     const map = [
       { id: "chat", tab: els.tabChat, panel: els.panelChat, cta: "手順をコピー" },
-      { id: "skill", tab: els.tabSkill, panel: els.panelSkill, cta: "SKILL.md コピー" },
-      { id: "run", tab: els.tabRun, panel: els.panelRun, cta: "材料ごとコピー" },
+      { id: "skill", tab: els.tabSkill, panel: els.panelSkill, cta: "SKILL.md" },
+      { id: "run", tab: els.tabRun, panel: els.panelRun, cta: "材料コピー" },
     ];
     map.forEach((m) => {
-      const isSelected = m.id === active;
-      m.tab.setAttribute("aria-selected", String(isSelected));
-      m.tab.setAttribute("tabindex", isSelected ? "0" : "-1");
-      m.panel.hidden = !isSelected;
-      if (isSelected && !els.btnCopyPrimary.dataset.copied) {
+      const sel = m.id === active;
+      m.tab.setAttribute("aria-selected", String(sel));
+      m.tab.setAttribute("tabindex", sel ? "0" : "-1");
+      m.panel.hidden = !sel;
+      if (sel && !els.btnCopyPrimary.dataset.copied) {
         els.btnCopyPrimary.textContent = m.cta;
       }
     });
   }
 
   function renderAll() {
-    renderSwitcher();
-    renderHeaderMeta();
-    renderRouteList();
-    renderOutputs();
-    renderOutputTabs();
-    renderQuickstart();
+    renderTopbar();
+    renderFlowBoard();
+    renderInspector();
+    renderExportDrawer();
     updateHistoryButtons();
   }
 
   /* =========================
-     クリップボード・ダウンロード
+     ブロック追加・編集ヘルパー
+     ========================= */
+  function addStepByKind(kind, insertIndex) {
+    const wf = currentWorkflow();
+    pushUndo();
+    const meta = EX.KIND_INFO[kind] || EX.KIND_INFO.ai;
+    const preset = (KIND_PRESETS[kind] && KIND_PRESETS[kind][0]) || null;
+    const step = {
+      id: nextId("st"),
+      kind,
+      name: preset ? preset.name : meta.defaultName,
+      app: "",
+      prompt: preset ? preset.prompt : "",
+    };
+    insertStepAt(wf, step, insertIndex);
+  }
+
+  function addStepByApp(appName, insertIndex) {
+    const app = CATALOG.apps.find((a) => a.name === appName);
+    if (!app) return;
+    const wf = currentWorkflow();
+    pushUndo();
+    const ex = getAppExample(app, true);
+    const step = {
+      id: nextId("st"),
+      kind: "input",
+      name: ex.name,
+      app: app.name,
+      prompt: ex.prompt,
+    };
+    insertStepAt(wf, step, insertIndex);
+  }
+
+  function insertStepAt(wf, step, insertIndex) {
+    if (typeof insertIndex === "number" && insertIndex >= 0 && insertIndex <= wf.steps.length) {
+      wf.steps.splice(insertIndex, 0, step);
+    } else if (step.kind !== "output" && wf.steps.length > 0 && wf.steps[wf.steps.length - 1].kind === "output") {
+      wf.steps.splice(wf.steps.length - 1, 0, step);
+    } else {
+      wf.steps.push(step);
+    }
+    selectedStepId = step.id;
+    exportOpen = false;
+    els.paletteSidebar.classList.remove("is-open-mobile");
+    saveState();
+    renderAll();
+    showToast(`「${step.name}」を追加しました（右で詳細を選べます）`);
+  }
+
+  /* =========================
+     クイックピッカーモーダル（矢印の＋ / アプリ変更）
+     ========================= */
+  function renderPickerModal(query) {
+    const q = String(query || "").trim().toLowerCase();
+    const isAppOnly = pickerContext.mode === "change-app";
+    els.modalPickerTitle.textContent = isAppOnly ? "つなぐアプリを選ぶ（18種類）" : "ブロックを追加";
+
+    let opsHtml = "";
+    if (!isAppOnly) {
+      const ops = Object.values(EX.KIND_INFO).filter(
+        (k) => !q || k.label.toLowerCase().includes(q) || k.hint.toLowerCase().includes(q)
+      );
+      if (ops.length > 0) {
+        opsHtml = `
+          <div class="picker-section">
+            <h3 class="picker-section-title">操作ブロック</h3>
+            <div class="picker-ops-grid">
+              ${ops
+                .map(
+                  (k) => `
+                <button type="button" class="picker-tile" data-pick-kind="${k.id}">
+                  <span class="picker-op-badge" style="background: var(--kind-${k.id});">${KIND_ICONS[k.id]}</span>
+                  <span>${k.label}</span>
+                </button>
+              `
+                )
+                .join("")}
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    const apps = CATALOG.apps.filter(
+      (a) => !q || a.name.toLowerCase().includes(q) || a.category.toLowerCase().includes(q)
+    );
+    const appsHtml =
+      apps.length > 0
+        ? `
+        <div class="picker-section">
+          <h3 class="picker-section-title">アプリとつなぐ（18種類）</h3>
+          <div class="picker-apps-grid">
+            ${apps
+              .map(
+                (a) => `
+              <button type="button" class="picker-tile" data-pick-app="${escapeHtml(a.name)}">
+                <img src="${getAppIconSrc(a.name)}" alt="">
+                <span>${escapeHtml(a.name)}</span>
+              </button>
+            `
+              )
+              .join("")}
+          </div>
+        </div>
+      `
+        : "";
+
+    els.pickerContent.innerHTML =
+      opsHtml + appsHtml || `<p class="muted-note">見つかりませんでした。</p>`;
+  }
+
+  /* =========================
+     試運転アニメーション（n8n 風ノード順次点灯）
+     ========================= */
+  function clearExecAnimation() {
+    execTimers.forEach((t) => clearTimeout(t));
+    execTimers = [];
+    execStates = {};
+  }
+
+  function playExecAnimation(wf) {
+    clearExecAnimation();
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) {
+      wf.steps.forEach((s) => (execStates[s.id] = "done"));
+      renderFlowBoard();
+      return;
+    }
+    wf.steps.forEach((s, idx) => {
+      const t1 = setTimeout(() => {
+        execStates[s.id] = "running";
+        renderFlowBoard();
+      }, idx * 220);
+      const t2 = setTimeout(() => {
+        execStates[s.id] = "done";
+        renderFlowBoard();
+      }, idx * 220 + 180);
+      execTimers.push(t1, t2);
+    });
+  }
+
+  async function runWorkflowNow() {
+    const wf = currentWorkflow();
+    const material = els.runMaterial.value.trim();
+    const promptWithMaterial = EX.generateChatPrompt(wf, CATALOG.apps, material);
+
+    if (!material) {
+      const tmpl = CATALOG.templates.find((t) => t.id === wf.templateId) || CATALOG.templates[0];
+      els.runMaterial.value = tmpl.sampleInput || "";
+      if (!els.runMaterial.value.trim()) {
+        showToast("試す材料を入力してください");
+        els.runMaterial.focus();
+        return;
+      }
+    }
+
+    const activeMaterial = els.runMaterial.value.trim();
+    const finalPrompt = EX.generateChatPrompt(wf, CATALOG.apps, activeMaterial);
+
+    playExecAnimation(wf);
+    els.runResult.hidden = false;
+
+    if (typeof window.claude === "object" && typeof window.claude.complete === "function") {
+      els.runResult.innerHTML = `<p class="run-result-title">Claude で実行しています…</p>`;
+      try {
+        const answer = await window.claude.complete(finalPrompt);
+        els.runResult.innerHTML = `
+          <p class="run-result-title">実行結果</p>
+          <pre class="output-code-box" style="max-height: 320px;">${escapeHtml(answer)}</pre>
+        `;
+      } catch (err) {
+        els.runResult.innerHTML = `
+          <p class="run-result-title">Claude を呼べませんでした</p>
+          <p class="trace-note">${escapeHtml(err && err.message ? err.message : "通信エラー")}。「材料ごとコピー」から実行できます。</p>
+        `;
+      }
+      return;
+    }
+
+    const traceItems = wf.steps
+      .map((s, idx) => {
+        const num = idx + 1;
+        const kindMeta = EX.KIND_INFO[s.kind] || EX.KIND_INFO.ai;
+        let badge = "";
+        if (s.app && s.kind === "output") {
+          badge = `<span class="trace-guard">確認ストップ：${escapeHtml(s.app)} 送信前に確認</span>`;
+        } else if (s.app && s.kind === "input") {
+          badge = `<span class="trace-guard">代替入力：${escapeHtml(s.app)} の代わりに材料を使用</span>`;
+        } else if (s.kind === "branch") {
+          const targets = EX.extractBranchTargets(s.prompt, wf.steps.length);
+          const lbl = targets.map((t) => `手順${t.num}`).join(" / ") || "条件分岐";
+          badge = `<span class="trace-guard">分岐：${escapeHtml(lbl)}</span>`;
+        }
+        return `
+          <li class="trace-item">
+            <strong>${num}. ${escapeHtml(s.name)}（${kindMeta.label}${s.app ? "・" + escapeHtml(s.app) : ""}）</strong>
+            <p class="trace-note">${escapeHtml(s.prompt)}</p>
+            ${badge}
+          </li>
+        `;
+      })
+      .join("");
+
+    els.runResult.innerHTML = `
+      <p class="run-result-title">試運転OK（全 ${wf.steps.length} ブロック通過）</p>
+      <ol class="trace-list">${traceItems}</ol>
+      <div class="output-actions-row">
+        <button type="button" id="btn-copy-trace-prompt" class="btn btn-indigo">材料ごとコピー</button>
+        <a class="btn" href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Claude で実行 ↗</a>
+      </div>
+    `;
+    const copyBtn = document.getElementById("btn-copy-trace-prompt");
+    if (copyBtn) copyBtn.addEventListener("click", () => copyText(finalPrompt, copyBtn));
+  }
+
+  /* =========================
+     クリップボード・保存・モーダル
      ========================= */
   async function copyText(text, triggerBtn) {
     try {
@@ -615,21 +986,19 @@
     if (triggerBtn) {
       const orig = triggerBtn.textContent;
       triggerBtn.dataset.copied = "1";
-      triggerBtn.textContent = "コピーしました ✓";
+      triggerBtn.textContent = "コピー済 ✓";
       setTimeout(() => {
         delete triggerBtn.dataset.copied;
         triggerBtn.textContent = orig;
-        renderOutputTabs();
-      }, 2000);
+        renderExportDrawer();
+      }, 1800);
     }
-    markQuickstartDone("copy");
     showToast("コピーしました");
   }
 
   function downloadSkillFile() {
     const wf = currentWorkflow();
-    const text = EX.generateSkillMarkdown(wf, CATALOG.apps);
-    const blob = new Blob([text], { type: "text/markdown;charset=utf-8" });
+    const blob = new Blob([EX.generateSkillMarkdown(wf, CATALOG.apps)], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -638,85 +1007,9 @@
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    markQuickstartDone("copy");
-    showToast(`SKILL.md（${EX.sanitizeSkillName(wf.skillName)}）を保存しました`);
+    showToast("SKILL.md を保存しました");
   }
 
-  /* =========================
-     ここで実行（Claude 実行 or ステップ試運転）
-     ========================= */
-  async function runWorkflowNow() {
-    const wf = currentWorkflow();
-    const material = els.runMaterial.value.trim();
-    const promptWithMaterial = EX.generateChatPrompt(wf, CATALOG.apps, material);
-
-    if (!material) {
-      showToast("材料を入れるか「見本を入れる」を押してください");
-      els.runMaterial.focus();
-      return;
-    }
-
-    markQuickstartDone("try");
-    els.runResult.hidden = false;
-
-    if (typeof window.claude === "object" && typeof window.claude.complete === "function") {
-      els.runResult.innerHTML = `<p class="run-result-title">Claude で実行しています…</p>`;
-      try {
-        const answer = await window.claude.complete(promptWithMaterial);
-        els.runResult.innerHTML = `
-          <p class="run-result-title">実行結果</p>
-          <pre class="output-code-box" style="max-height: 360px;">${escapeHtml(answer)}</pre>
-        `;
-      } catch (err) {
-        els.runResult.innerHTML = `
-          <p class="run-result-title">Claude を呼べませんでした</p>
-          <p class="trace-note">${escapeHtml(err && err.message ? err.message : "通信エラー")}。「材料ごとコピー」から実行できます。</p>
-        `;
-      }
-      return;
-    }
-
-    const traceItems = wf.steps
-      .map((s, idx) => {
-        const num = idx + 1;
-        const kindMeta = EX.KIND_INFO[s.kind] || EX.KIND_INFO.ai;
-        let guardBadge = "";
-        if (s.app && s.kind === "output") {
-          guardBadge = `<span class="trace-guard">確認ストップ：${escapeHtml(s.app)} 書き込み前に確認</span>`;
-        } else if (s.app && s.kind === "input") {
-          guardBadge = `<span class="trace-guard">代替入力：${escapeHtml(s.app)} の代わりに貼った材料を使用</span>`;
-        } else if (s.kind === "branch") {
-          const targets = EX.extractBranchTargets(s.prompt, wf.steps.length);
-          const routeLabel = targets.map((t) => `手順${t.num}`).join(" / ") || "条件分岐";
-          guardBadge = `<span class="trace-guard">分岐：${escapeHtml(routeLabel)}</span>`;
-        }
-        return `
-          <li class="trace-item">
-            <strong>手順${num}【${kindMeta.label}${s.app ? "・" + escapeHtml(s.app) : ""}】${escapeHtml(s.name)}</strong>
-            <p class="trace-note">${escapeHtml(s.prompt)}</p>
-            ${guardBadge}
-          </li>
-        `;
-      })
-      .join("");
-
-    els.runResult.innerHTML = `
-      <p class="run-result-title">試運転OK（全 ${wf.steps.length} 手順・材料 ${material.length} 文字）</p>
-      <ol class="trace-list">${traceItems}</ol>
-      <div class="output-actions-row">
-        <button type="button" id="btn-copy-trace-prompt" class="btn btn-indigo">材料ごとコピー</button>
-        <a class="btn" href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Claude で実行 ↗</a>
-      </div>
-    `;
-    const copyBtn = document.getElementById("btn-copy-trace-prompt");
-    if (copyBtn) {
-      copyBtn.addEventListener("click", () => copyText(promptWithMaterial, copyBtn));
-    }
-  }
-
-  /* =========================
-     モーダル管理（DADS準拠：閉じたあと元要素へフォーカス復帰）
-     ========================= */
   function openModal(id) {
     const el = document.getElementById(id);
     if (!el) return;
@@ -738,23 +1031,14 @@
   }
 
   function closeAllModals() {
-    ["modal-new", "modal-app", "modal-import", "modal-guide"].forEach(closeModal);
+    ["modal-picker", "modal-new", "modal-import", "modal-guide"].forEach(closeModal);
   }
 
   function renderNewModal() {
     const cards = [
-      {
-        id: "blank",
-        title: "白紙から組む（4手順）",
-        desc: "起動 → 受け取る → AIで処理 → 出力",
-      },
-      ...CATALOG.templates.map((t) => ({
-        id: t.id,
-        title: t.name,
-        desc: t.summary || `${t.steps.length}手順のひな形`,
-      })),
+      { id: "blank", title: "白紙から組む（4ブロック）", desc: "起動 → 受け取る → AIで処理 → 出力" },
+      ...CATALOG.templates.map((t) => ({ id: t.id, title: t.name, desc: t.summary || "" })),
     ];
-
     els.templateGrid.innerHTML = cards
       .map(
         (c) => `
@@ -769,328 +1053,148 @@
       .join("");
   }
 
-  function renderAppPicker(filterText) {
-    const q = String(filterText || "").trim().toLowerCase();
-    const categories = [];
-    const byCat = new Map();
-    for (const app of CATALOG.apps) {
-      if (q && !app.name.toLowerCase().includes(q) && !app.category.toLowerCase().includes(q)) {
-        continue;
-      }
-      if (!byCat.has(app.category)) {
-        byCat.set(app.category, []);
-        categories.push(app.category);
-      }
-      byCat.get(app.category).push(app);
-    }
-
-    if (categories.length === 0) {
-      els.appPickerList.innerHTML = `<p class="output-help">該当するアプリがありません。</p>`;
-      return;
-    }
-
-    els.appPickerList.innerHTML = categories
-      .map((cat) => {
-        const items = byCat
-          .get(cat)
-          .map((app) => {
-            const iconSrc = getAppIconSrc(app.name);
-            const writeBtn = app.readOnly
-              ? `<button type="button" class="btn btn-muted-state" data-pick-app="${escapeHtml(app.name)}" data-pick-mode="readonly-warn">読む専用</button>`
-              : `<button type="button" class="btn" data-pick-app="${escapeHtml(app.name)}" data-pick-mode="write">書く（出力）</button>`;
-            return `
-              <div class="app-item-card">
-                <div class="app-item-top">
-                  <img src="${iconSrc}" alt="">
-                  <span class="app-item-name">${escapeHtml(app.name)}</span>
-                </div>
-                <p class="app-item-note">${escapeHtml(app.connect)}</p>
-                <div class="app-item-actions">
-                  <button type="button" class="btn btn-indigo" data-pick-app="${escapeHtml(app.name)}" data-pick-mode="read">読む（受け取る）</button>
-                  ${writeBtn}
-                </div>
-              </div>
-            `;
-          })
-          .join("");
-        return `
-          <div class="app-category-block">
-            <h3 class="app-category-title">${escapeHtml(cat)}</h3>
-            <div class="app-grid">${items}</div>
-          </div>
-        `;
-      })
-      .join("");
-  }
-
-  function renderGuideVisual(slideId) {
-    if (slideId === "flow") {
-      return `
-        <div class="guide-canvas">
-          <div class="viz-flow-grid">
-            <div class="viz-mini-route">
-              <div class="viz-node is-pulse-1" style="--viz-accent: var(--kind-input);">
-                <span class="viz-node-dot">${KIND_ICONS.input}</span>
-                <span>メールを受け取る</span>
-              </div>
-              <div class="viz-node is-pulse-2" style="--viz-accent: var(--kind-ai);">
-                <span class="viz-node-dot">${KIND_ICONS.ai}</span>
-                <span>AIで分類＋返信案</span>
-              </div>
-              <div class="viz-node is-pulse-3" style="--viz-accent: var(--kind-output);">
-                <span class="viz-node-dot">${KIND_ICONS.output}</span>
-                <span>一覧表を出力</span>
-              </div>
-            </div>
-            <div class="viz-center-arrow" aria-hidden="true">→</div>
-            <div class="viz-result-box">
-              <span class="viz-result-tag">Claude の出力イメージ</span>
-              <div class="viz-result-rows">
-                <div class="viz-result-row">
-                  <span>ログイン不可</span>
-                  <span class="viz-badge-high">緊急・高 / 返信案あり</span>
-                </div>
-                <div class="viz-result-row">
-                  <span>10名見積り依頼</span>
-                  <span>中 / 要点整理</span>
-                </div>
-                <div class="viz-result-row">
-                  <span>展示会のご案内</span>
-                  <span>低 / 表のみ</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    if (slideId === "kinds") {
-      const selected = GUIDE_KINDS.find((k) => k.id === guideSelectedKind) || GUIDE_KINDS[2];
-      const tiles = GUIDE_KINDS.map(
-        (k) => `
-          <button type="button" class="viz-kind-tile" data-guide-kind="${k.id}" aria-pressed="${
-            k.id === selected.id ? "true" : "false"
-          }">
-            <span class="viz-kind-circle" style="background: var(--kind-${k.id});">${KIND_ICONS[k.id]}</span>
-            <span>${k.label}</span>
-          </button>
-        `
-      ).join("");
-      return `
-        <div class="guide-canvas">
-          <div class="viz-kinds-bar">${tiles}</div>
-          <div class="viz-kind-detail">
-            <strong>${selected.label}：${selected.role}</strong>
-            <span>${selected.sample}</span>
-          </div>
-        </div>
-      `;
-    }
-
-    if (slideId === "apps") {
-      const featured = ["Gmail", "Google カレンダー", "Slack", "Notion", "LINE公式アカウント", "Canva"];
-      const appPills = featured
-        .map((name) => {
-          const src = getAppIconSrc(name);
-          return `<span class="viz-app-pill">${src ? `<img src="${src}" alt="">` : ""}${escapeHtml(name)}</span>`;
-        })
-        .join("");
-      const gmailSrc = getAppIconSrc("Gmail");
-      return `
-        <div class="guide-canvas">
-          <div class="viz-card-demo">
-            <div class="viz-card-demo-head">
-              <span class="step-num">手順 2</span>
-              <span class="step-kind-text">受け取る</span>
-              <span class="step-app-chip">${gmailSrc ? `<img src="${gmailSrc}" alt="">` : ""}Gmail</span>
-              <span class="branch-chip">→ 手順5</span>
-            </div>
-            <div style="font-weight: 700; font-size: var(--fs-md);">未読メールを読む</div>
-            <div style="font-size: var(--fs-xs); color: var(--ink-muted); margin-top: 4px;">カードを押すだけで、その場で指示を書き換えられます</div>
-          </div>
-          <div class="viz-app-wall">${appPills}<span class="viz-app-pill">ほか全18アプリ</span></div>
-        </div>
-      `;
-    }
-
-    return `
-      <div class="guide-canvas">
-        <div class="viz-ways-grid">
-          <div class="viz-way-card">
-            <span class="viz-way-badge">全プラン</span>
-            <span class="viz-way-title">チャットに貼る</span>
-            <span class="viz-way-short">コピーしてすぐ実行</span>
-          </div>
-          <div class="viz-way-card is-highlight">
-            <span class="viz-way-badge">繰り返し</span>
-            <span class="viz-way-title">スキルにする</span>
-            <span class="viz-way-short">/名前 で毎回呼ぶ</span>
-          </div>
-          <div class="viz-way-card">
-            <span class="viz-way-badge">その場で</span>
-            <span class="viz-way-title">ここで実行</span>
-            <span class="viz-way-short">材料を入れて試運転</span>
-          </div>
-        </div>
-        <div class="viz-quick-launch">
-          <button type="button" class="btn btn-indigo" data-guide-launch="morning-brief">朝のまとめ（アプリ連携）を開く</button>
-          <button type="button" class="btn" data-guide-launch="minutes-to-tasks">議事録→タスクを開く</button>
-        </div>
-      </div>
-    `;
-  }
-
   function renderGuideSlide() {
     const s = SLIDES[slideIndex];
+    let visual = "";
+
+    if (s.id === "flow") {
+      visual = `
+        <div class="guide-canvas">
+          <div class="viz-flow-row">
+            <div class="viz-block">
+              <span class="viz-block-icon" style="background: var(--kind-input);">${KIND_ICONS.input}</span>
+              <span>メール受信</span>
+            </div>
+            <span class="viz-arrow-icon" aria-hidden="true">→</span>
+            <div class="viz-block">
+              <span class="viz-block-icon" style="background: var(--kind-ai);">${KIND_ICONS.ai}</span>
+              <span>AIで仕分け</span>
+            </div>
+            <span class="viz-arrow-icon" aria-hidden="true">→</span>
+            <div class="viz-block">
+              <span class="viz-block-icon" style="background: var(--kind-output);">${KIND_ICONS.output}</span>
+              <span>表で出力</span>
+            </div>
+          </div>
+        </div>`;
+    } else if (s.id === "kinds") {
+      const sel = GUIDE_KINDS.find((k) => k.id === guideSelectedKind) || GUIDE_KINDS[2];
+      visual = `
+        <div class="guide-canvas">
+          <div class="viz-kinds-bar">
+            ${GUIDE_KINDS.map(
+              (k) => `
+              <button type="button" class="viz-kind-tile" data-guide-kind="${k.id}" aria-pressed="${
+                k.id === sel.id ? "true" : "false"
+              }">
+                <span class="viz-kind-circle" style="background: var(--kind-${k.id});">${KIND_ICONS[k.id]}</span>
+                <span>${k.label}</span>
+              </button>
+            `
+            ).join("")}
+          </div>
+          <div class="viz-kind-detail">
+            <strong>${sel.label}：${sel.role}</strong>
+            <span>${sel.sample}</span>
+          </div>
+        </div>`;
+    } else if (s.id === "apps") {
+      const featured = ["Gmail", "Google カレンダー", "Slack", "Notion", "LINE公式アカウント", "Canva"];
+      visual = `
+        <div class="guide-canvas">
+          <div class="viz-app-wall">
+            ${featured
+              .map(
+                (n) =>
+                  `<span class="viz-app-pill"><img src="${getAppIconSrc(n)}" alt="">${escapeHtml(n)}</span>`
+              )
+              .join("")}
+            <span class="viz-app-pill">ほか全18アプリ</span>
+          </div>
+        </div>`;
+    } else {
+      visual = `
+        <div class="guide-canvas">
+          <div class="viz-ways-grid">
+            <div class="viz-way-card">
+              <strong>チャットに貼る</strong>
+              <span class="muted-note">全プラン対応</span>
+            </div>
+            <div class="viz-way-card is-highlight">
+              <strong>スキルにする</strong>
+              <span class="muted-note">/名前 で毎回実行</span>
+            </div>
+            <div class="viz-way-card">
+              <strong>ここで実行</strong>
+              <span class="muted-note">その場で試運転</span>
+            </div>
+          </div>
+        </div>`;
+    }
+
     els.slideStage.innerHTML = `
       <div class="slide-head">
         <span class="slide-kicker">${escapeHtml(s.kicker)}</span>
         <h3 class="slide-heading">${escapeHtml(s.title)}</h3>
         <p class="slide-sub">${escapeHtml(s.sub)}</p>
       </div>
-      ${renderGuideVisual(s.id)}
+      ${visual}
     `;
-
     els.slideDots.innerHTML = SLIDES.map(
       (_, i) =>
         `<button type="button" class="slide-dot" data-slide-idx="${i}" aria-label="ページ${i + 1}" aria-current="${
           i === slideIndex ? "true" : "false"
         }"></button>`
     ).join("");
-
     els.btnSlidePrev.classList.toggle("btn-muted-state", slideIndex === 0);
     els.btnSlideNext.hidden = Boolean(s.showTryBtn);
     els.btnSlideTry.hidden = !s.showTryBtn;
   }
 
   /* =========================
-     手順操作ロジック
-     ========================= */
-  function addStep(kind, insertIndex, appChoice) {
-    const wf = currentWorkflow();
-    pushUndo();
-    const meta = EX.KIND_INFO[kind] || EX.KIND_INFO.ai;
-    const newStep = {
-      id: nextId("st"),
-      kind,
-      name: appChoice ? appChoice.stepName : meta.defaultName,
-      app: appChoice ? appChoice.appName : "",
-      prompt: appChoice ? appChoice.prompt : "",
-    };
-
-    if (typeof insertIndex === "number" && insertIndex >= 0 && insertIndex <= wf.steps.length) {
-      wf.steps.splice(insertIndex, 0, newStep);
-    } else if (kind !== "output" && wf.steps.length > 0 && wf.steps[wf.steps.length - 1].kind === "output") {
-      wf.steps.splice(wf.steps.length - 1, 0, newStep);
-    } else {
-      wf.steps.push(newStep);
-    }
-
-    state.selectedStepId = newStep.id;
-    saveState();
-    renderAll();
-    showToast(`「${newStep.name}」を追加しました`);
-  }
-
-  function applyAppSelection(appName, mode) {
-    const app = CATALOG.apps.find((a) => a.name === appName);
-    if (!app) return;
-
-    if (mode === "readonly-warn") {
-      showToast(`${app.name} は現在「読むだけ」対応です。「読む（受け取る）」を選んでください`);
-      return;
-    }
-
-    const isRead = mode === "read";
-    const rawEx = (isRead ? app.readExample : app.writeExample).split("\n")[0] || "";
-    const colonIdx = rawEx.indexOf("：");
-    const stepName = colonIdx > 0 ? rawEx.slice(0, colonIdx) : `${app.name}${isRead ? "を読む" : "へ出力する"}`;
-    const stepPrompt = colonIdx > 0 ? rawEx.slice(colonIdx + 1) : "";
-
-    if (appPickerContext.mode === "edit" && appPickerContext.stepId) {
-      const wf = currentWorkflow();
-      const step = wf.steps.find((s) => s.id === appPickerContext.stepId);
-      if (step) {
-        pushUndo();
-        step.app = app.name;
-        step.kind = isRead ? "input" : "output";
-        if (!step.prompt.trim() && stepPrompt) {
-          step.prompt = stepPrompt;
-        }
-        if (!step.name.trim() || step.name === EX.KIND_INFO[step.kind].defaultName) {
-          step.name = stepName;
-        }
-        saveState();
-        renderAll();
-        showToast(`${app.name} とつなぎました`);
-      }
-    } else {
-      addStep(isRead ? "input" : "output", appPickerContext.insertIndex, {
-        appName: app.name,
-        stepName,
-        prompt: stepPrompt,
-      });
-    }
-    closeModal("modal-app");
-  }
-
-  /* =========================
      イベント配線
      ========================= */
   function bindEvents() {
-    // ワークフロー切替
-    els.wfSwitcher.addEventListener("change", () => {
-      state.activeId = els.wfSwitcher.value;
-      const wf = currentWorkflow();
-      state.selectedStepId = wf.steps[0] ? wf.steps[0].id : null;
-      saveState();
-      renderAll();
-    });
-
-    // ワークフロー名変更
+    // ワークフロー名・切替
     els.wfNameInput.addEventListener("input", () => {
       const wf = currentWorkflow();
       wf.name = els.wfNameInput.value;
       saveState();
-      renderSwitcher();
-      renderHeaderMeta();
-      renderOutputs();
+      renderTopbar();
+      if (exportOpen) renderExportDrawer();
     });
-
-    // スキル名変更
-    els.skillNameInput.addEventListener("input", () => {
-      const wf = currentWorkflow();
-      wf.skillName = els.skillNameInput.value;
+    els.wfSwitcher.addEventListener("change", () => {
+      state.activeId = els.wfSwitcher.value;
+      selectedStepId = null;
+      clearExecAnimation();
       saveState();
-      renderHeaderMeta();
-      renderOutputs();
+      renderAll();
     });
 
-    // ヘッダーボタン
+    // ヘッダー操作
+    els.btnUndo.addEventListener("click", doUndo);
+    els.btnRedo.addEventListener("click", doRedo);
     els.btnNew.addEventListener("click", () => {
       newModalChoice = "blank";
       els.newWfName.value = "";
       renderNewModal();
       openModal("modal-new");
     });
-
-    els.btnImport.addEventListener("click", () => {
-      els.importTextarea.value = "";
-      els.importError.hidden = true;
-      openModal("modal-import");
+    els.btnOpenExport.addEventListener("click", () => {
+      exportOpen = !exportOpen;
+      if (exportOpen) selectedStepId = null;
+      renderAll();
+    });
+    els.btnCloseExport.addEventListener("click", () => {
+      exportOpen = false;
+      renderAll();
+    });
+    els.btnCloseInspector.addEventListener("click", () => {
+      selectedStepId = null;
+      renderAll();
     });
 
-    els.btnUndo.addEventListener("click", doUndo);
-    els.btnRedo.addEventListener("click", doRedo);
-    els.btnTheme.addEventListener("click", toggleTheme);
-    els.btnGuide.addEventListener("click", () => {
-      slideIndex = 0;
-      renderGuideSlide();
-      openModal("modal-guide");
-    });
-
-    // 「…」メニュー（クリック開閉）
+    // 「…」メニュー
     els.btnMore.addEventListener("click", (e) => {
       e.stopPropagation();
       const willOpen = els.moreMenu.hidden;
@@ -1109,11 +1213,20 @@
       els.moreMenu.hidden = true;
       els.btnMore.setAttribute("aria-expanded", "false");
       const act = btn.dataset.menuAction;
-      if (act === "import") els.btnImport.click();
+      if (act === "new") els.btnNew.click();
+      if (act === "import") {
+        els.importTextarea.value = "";
+        els.importError.hidden = true;
+        openModal("modal-import");
+      }
       if (act === "undo") doUndo();
       if (act === "redo") doRedo();
       if (act === "theme") toggleTheme();
-      if (act === "guide") els.btnGuide.click();
+      if (act === "guide") {
+        slideIndex = 0;
+        renderGuideSlide();
+        openModal("modal-guide");
+      }
       if (act === "duplicate-wf") {
         const wf = currentWorkflow();
         pushUndo();
@@ -1124,206 +1237,316 @@
         copyWf.steps = copyWf.steps.map((s) => ({ ...s, id: nextId("st") }));
         state.workflows.push(copyWf);
         state.activeId = copyWf.id;
-        state.selectedStepId = copyWf.steps[0] ? copyWf.steps[0].id : null;
+        selectedStepId = null;
         saveState();
         renderAll();
-        showToast("ワークフローを複製しました");
+        showToast("フローを複製しました");
       }
       if (act === "delete-wf") {
         if (state.workflows.length <= 1) {
-          showToast("最後の1つは削除できません（新規作成後に削除できます）");
+          showToast("最後の1つは削除できません");
           return;
         }
         pushUndo();
         state.workflows = state.workflows.filter((w) => w.id !== state.activeId);
         state.activeId = state.workflows[0].id;
-        state.selectedStepId = state.workflows[0].steps[0] ? state.workflows[0].steps[0].id : null;
+        selectedStepId = null;
         saveState();
         renderAll();
-        showToast("ワークフローを削除しました（元に戻すで復元できます）");
+        showToast("フローを削除しました");
       }
     });
 
-    // モバイル表示切替
-    document.querySelectorAll("[data-mobile-tab]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const target = btn.dataset.mobileTab;
-        els.workspace.setAttribute("data-mobile-pane", target);
-        document.querySelectorAll("[data-mobile-tab]").forEach((b) => {
-          b.setAttribute("aria-selected", String(b.dataset.mobileTab === target));
-        });
+    // 左パレット：タブ切替・検索・ワンタップ追加・ドラッグ開始
+    [els.ptabOps, els.ptabApps].forEach((tab) => {
+      tab.addEventListener("click", () => {
+        const target = tab.dataset.ptab;
+        els.ptabOps.setAttribute("aria-selected", String(target === "ops"));
+        els.ptabApps.setAttribute("aria-selected", String(target === "apps"));
+        els.paletteOpsPane.hidden = target !== "ops";
+        els.paletteAppsPane.hidden = target !== "apps";
+      });
+    });
+    els.paletteAppSearch.addEventListener("input", () => renderPaletteApps(els.paletteAppSearch.value));
+
+    els.paletteOpsGrid.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-palette-kind]");
+      if (btn) addStepByKind(btn.dataset.paletteKind);
+    });
+    els.paletteAppsGrid.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-palette-app]");
+      if (btn) addStepByApp(btn.dataset.paletteApp);
+    });
+
+    els.paletteSidebar.addEventListener("dragstart", (e) => {
+      const op = e.target.closest("[data-palette-kind]");
+      const app = e.target.closest("[data-palette-app]");
+      if (op) {
+        dragPayload = { source: "palette-kind", kind: op.dataset.paletteKind };
+      } else if (app) {
+        dragPayload = { source: "palette-app", app: app.dataset.paletteApp };
+      }
+    });
+    els.btnMobileAdd.addEventListener("click", () => els.paletteSidebar.classList.add("is-open-mobile"));
+    els.btnClosePalette.addEventListener("click", () => els.paletteSidebar.classList.remove("is-open-mobile"));
+
+    // 上部ひな形クイック切替 & ガイド
+    els.templateChips.addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-quick-tmpl]");
+      if (!chip) return;
+      const tmplId = chip.dataset.quickTmpl;
+      const tmpl = CATALOG.templates.find((t) => t.id === tmplId);
+      if (!tmpl) return;
+      let wf = state.workflows.find((w) => w.templateId === tmplId);
+      if (!wf) {
+        pushUndo();
+        wf = makeWorkflowFromTemplate(tmpl);
+        state.workflows.push(wf);
+      }
+      state.activeId = wf.id;
+      selectedStepId = null;
+      clearExecAnimation();
+      saveState();
+      renderAll();
+      showToast(`「${wf.name}」を表示しました`);
+    });
+    els.btnGuideMini.addEventListener("click", () => {
+      slideIndex = 0;
+      renderGuideSlide();
+      openModal("modal-guide");
+    });
+
+    // 下部ドック：試運転 & 横縦切替
+    els.btnTestFlow.addEventListener("click", () => {
+      exportOpen = true;
+      selectedStepId = null;
+      state.activeOutputTab = "run";
+      saveState();
+      renderAll();
+      runWorkflowNow();
+    });
+    els.btnLayoutH.addEventListener("click", () => {
+      layoutMode = "horizontal";
+      try { localStorage.setItem(LAYOUT_KEY, layoutMode); } catch (_) {}
+      renderFlowBoard();
+    });
+    els.btnLayoutV.addEventListener("click", () => {
+      layoutMode = "vertical";
+      try { localStorage.setItem(LAYOUT_KEY, layoutMode); } catch (_) {}
+      renderFlowBoard();
+    });
+
+    // 中央キャンバス：ノードタップ・途中挿入＋・ドラッグ並べ替え＆ドロップ追加
+    els.flowBoard.addEventListener("click", (e) => {
+      const actEl = e.target.closest("[data-action]");
+      if (!actEl) return;
+      const act = actEl.dataset.action;
+
+      if (act === "select-node") {
+        const sid = actEl.dataset.stepId;
+        selectedStepId = selectedStepId === sid ? null : sid;
+        exportOpen = false;
+        renderAll();
+      } else if (act === "open-insert") {
+        pickerContext = { mode: "insert", insertIndex: parseInt(actEl.dataset.index, 10), stepId: null };
+        els.pickerSearchInput.value = "";
+        renderPickerModal("");
+        openModal("modal-picker");
+      }
+    });
+
+    els.flowBoard.addEventListener("dragstart", (e) => {
+      const tile = e.target.closest(".flow-node-tile");
+      if (!tile) return;
+      dragPayload = { source: "node", stepId: tile.dataset.stepId };
+      tile.classList.add("is-dragging");
+      e.dataTransfer.effectAllowed = "move";
+    });
+    els.flowBoard.addEventListener("dragover", (e) => {
+      if (!dragPayload) return;
+      e.preventDefault();
+      const tile = e.target.closest(".flow-node-tile");
+      els.flowBoard.querySelectorAll(".is-drop-target").forEach((el) => el.classList.remove("is-drop-target"));
+      if (tile && tile.dataset.stepId !== dragPayload.stepId) {
+        tile.classList.add("is-drop-target");
+      }
+    });
+    els.flowBoard.addEventListener("drop", (e) => {
+      if (!dragPayload) return;
+      e.preventDefault();
+      const wf = currentWorkflow();
+      const tile = e.target.closest(".flow-node-tile");
+      const targetIdx = tile ? wf.steps.findIndex((s) => s.id === tile.dataset.stepId) : wf.steps.length;
+
+      if (dragPayload.source === "node") {
+        const fromIdx = wf.steps.findIndex((s) => s.id === dragPayload.stepId);
+        if (fromIdx >= 0 && targetIdx >= 0 && targetIdx < wf.steps.length && fromIdx !== targetIdx) {
+          pushUndo();
+          const [moved] = wf.steps.splice(fromIdx, 1);
+          wf.steps.splice(targetIdx, 0, moved);
+          saveState();
+          renderAll();
+          showToast("順番を入れ替えました");
+        }
+      } else if (dragPayload.source === "palette-kind") {
+        addStepByKind(dragPayload.kind, targetIdx);
+      } else if (dragPayload.source === "palette-app") {
+        addStepByApp(dragPayload.app, targetIdx);
+      }
+      dragPayload = null;
+      els.flowBoard.querySelectorAll(".is-dragging, .is-drop-target").forEach((el) => {
+        el.classList.remove("is-dragging", "is-drop-target");
+      });
+    });
+    document.addEventListener("dragend", () => {
+      dragPayload = null;
+      els.flowBoard.querySelectorAll(".is-dragging, .is-drop-target").forEach((el) => {
+        el.classList.remove("is-dragging", "is-drop-target");
       });
     });
 
-    // 末尾の手順追加バー
-    document.querySelectorAll("[data-add-kind]").forEach((btn) => {
-      btn.addEventListener("click", () => addStep(btn.dataset.addKind));
-    });
-    els.btnAddAppStep.addEventListener("click", () => {
-      appPickerContext = { mode: "add", insertIndex: null, stepId: null };
-      els.appSearchInput.value = "";
-      renderAppPicker("");
-      openModal("modal-app");
-    });
-
-    // 路線図のイベント委譲
-    els.routeList.addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-action]");
+    // 右スライド：詳細パネル内の操作（プリセット・種類・アプリモード・移動・削除）
+    const handleInspectorClick = (e) => {
+      const btn = e.target.closest("[data-insp]");
       if (!btn) return;
-      const action = btn.dataset.action;
-      const stepId = btn.dataset.stepId;
       const wf = currentWorkflow();
+      const idx = wf.steps.findIndex((s) => s.id === selectedStepId);
+      if (idx < 0) return;
+      const step = wf.steps[idx];
+      const act = btn.dataset.insp;
 
-      if (action === "toggle-step") {
-        state.selectedStepId = state.selectedStepId === stepId ? null : stepId;
-        markQuickstartDone("inspect");
-        saveState();
-        renderRouteList();
-        return;
-      }
-
-      if (action === "insert-at") {
-        const idx = parseInt(btn.dataset.index, 10);
-        addStep("ai", idx);
-        return;
-      }
-
-      const stepIdx = wf.steps.findIndex((s) => s.id === stepId);
-      if (stepIdx < 0) return;
-      const step = wf.steps[stepIdx];
-
-      if (action === "set-kind") {
+      if (act === "set-kind") {
         pushUndo();
         step.kind = btn.dataset.kind;
         saveState();
         renderAll();
-      } else if (action === "insert-branch-ref") {
+      } else if (act === "apply-preset") {
+        const p = (KIND_PRESETS[step.kind] || [])[parseInt(btn.dataset.presetIdx, 10)];
+        if (!p) return;
+        pushUndo();
+        step.name = p.name;
+        step.prompt = p.prompt;
+        saveState();
+        renderAll();
+        showToast(`「${p.label}」を反映しました`);
+      } else if (act === "add-branch-ref") {
         const ref = btn.dataset.ref;
         pushUndo();
         step.prompt = step.prompt ? `${step.prompt.trimEnd()} ${ref}へ` : `${ref}へ進む。`;
         saveState();
         renderAll();
-      } else if (action === "change-app") {
-        appPickerContext = { mode: "edit", insertIndex: null, stepId: step.id };
-        els.appSearchInput.value = "";
-        renderAppPicker("");
-        openModal("modal-app");
-      } else if (action === "clear-app") {
+      } else if (act === "app-mode") {
+        const mode = btn.dataset.mode;
+        if (mode === "readonly-warn") {
+          showToast(`${step.app} は現在「読むだけ」対応です`);
+          return;
+        }
+        const app = CATALOG.apps.find((a) => a.name === step.app);
+        if (!app) return;
+        const isRead = mode === "read";
+        const ex = getAppExample(app, isRead);
+        pushUndo();
+        step.kind = isRead ? "input" : "output";
+        step.name = ex.name;
+        step.prompt = ex.prompt;
+        saveState();
+        renderAll();
+        showToast(isRead ? "「読む（受け取る）」に変更しました" : "「書く（確認あり）」に変更しました");
+      } else if (act === "change-app") {
+        pickerContext = { mode: "change-app", insertIndex: null, stepId: step.id };
+        els.pickerSearchInput.value = "";
+        renderPickerModal("");
+        openModal("modal-picker");
+      } else if (act === "clear-app") {
         pushUndo();
         step.app = "";
         saveState();
         renderAll();
         showToast("アプリ連携を外しました");
-      } else if (action === "move-up") {
-        if (stepIdx === 0) {
-          showToast("すでにいちばん上の手順です");
-          return;
-        }
+      } else if (act === "move-prev") {
+        if (idx === 0) { showToast("先頭のブロックです"); return; }
         pushUndo();
-        const [item] = wf.steps.splice(stepIdx, 1);
-        wf.steps.splice(stepIdx - 1, 0, item);
+        const [item] = wf.steps.splice(idx, 1);
+        wf.steps.splice(idx - 1, 0, item);
         saveState();
         renderAll();
-      } else if (action === "move-down") {
-        if (stepIdx === wf.steps.length - 1) {
-          showToast("すでにいちばん下の手順です");
-          return;
-        }
+      } else if (act === "move-next") {
+        if (idx === wf.steps.length - 1) { showToast("末尾のブロックです"); return; }
         pushUndo();
-        const [item] = wf.steps.splice(stepIdx, 1);
-        wf.steps.splice(stepIdx + 1, 0, item);
+        const [item] = wf.steps.splice(idx, 1);
+        wf.steps.splice(idx + 1, 0, item);
         saveState();
         renderAll();
-      } else if (action === "duplicate") {
+      } else if (act === "duplicate") {
         pushUndo();
         const dup = { ...clone(step), id: nextId("st"), name: `${step.name}（コピー）` };
-        wf.steps.splice(stepIdx + 1, 0, dup);
-        state.selectedStepId = dup.id;
+        wf.steps.splice(idx + 1, 0, dup);
+        selectedStepId = dup.id;
         saveState();
         renderAll();
-        showToast("手順を複製しました");
-      } else if (action === "delete") {
-        if (wf.steps.length <= 1) {
-          showToast("手順は最低1つ必要です");
-          return;
-        }
+        showToast("ブロックを複製しました");
+      } else if (act === "delete") {
+        if (wf.steps.length <= 1) { showToast("ブロックは最低1つ必要です"); return; }
         pushUndo();
-        wf.steps.splice(stepIdx, 1);
-        state.selectedStepId = wf.steps[Math.min(stepIdx, wf.steps.length - 1)].id;
+        wf.steps.splice(idx, 1);
+        selectedStepId = null;
         saveState();
         renderAll();
-        showToast("手順を削除しました（元に戻すで復元できます）");
+        showToast("ブロックを削除しました");
       }
-    });
+    };
+    els.inspectorBody.addEventListener("click", handleInspectorClick);
+    els.inspectorFooter.addEventListener("click", handleInspectorClick);
 
-    // インライン入力変更
-    els.routeList.addEventListener("input", (e) => {
-      const fieldEl = e.target.closest("[data-field]");
-      if (!fieldEl) return;
+    els.inspectorBody.addEventListener("input", (e) => {
+      const f = e.target.closest("[data-insp-field]");
+      if (!f) return;
       const wf = currentWorkflow();
-      const step = wf.steps.find((s) => s.id === fieldEl.dataset.stepId);
+      const step = wf.steps.find((s) => s.id === selectedStepId);
       if (!step) return;
-      step[fieldEl.dataset.field] = fieldEl.value;
+      step[f.dataset.inspField] = f.value;
       saveState();
-
-      // フォーカスを保ったまま見出しと出力を即時更新
-      const card = fieldEl.closest(".step-card");
-      if (card && fieldEl.dataset.field === "name") {
-        const disp = card.querySelector(".step-name-display");
-        if (disp) disp.textContent = step.name || "（手順名を入力）";
+      if (f.dataset.inspField === "name") {
+        els.inspectorHeading.textContent = step.name || EX.KIND_INFO[step.kind].defaultName;
       }
-      renderHeaderMeta();
-      renderOutputs();
+      renderTopbar();
+      renderFlowBoard();
     });
 
-    // ドラッグ＆ドロップ並べ替え
-    els.routeList.addEventListener("dragstart", (e) => {
-      const card = e.target.closest(".step-card");
-      if (!card || e.target.closest("input, textarea, button")) {
-        e.preventDefault();
-        return;
-      }
-      dragStepId = card.dataset.stepId;
-      card.classList.add("is-dragging");
-      e.dataTransfer.effectAllowed = "move";
-    });
-    els.routeList.addEventListener("dragover", (e) => {
-      if (!dragStepId) return;
-      const card = e.target.closest(".step-card");
-      if (!card || card.dataset.stepId === dragStepId) return;
-      e.preventDefault();
-      els.routeList.querySelectorAll(".is-drop-target").forEach((el) => el.classList.remove("is-drop-target"));
-      card.classList.add("is-drop-target");
-    });
-    els.routeList.addEventListener("drop", (e) => {
-      if (!dragStepId) return;
-      const targetCard = e.target.closest(".step-card");
-      if (!targetCard) return;
-      e.preventDefault();
-      const targetId = targetCard.dataset.stepId;
-      if (targetId && targetId !== dragStepId) {
-        const wf = currentWorkflow();
-        const fromIdx = wf.steps.findIndex((s) => s.id === dragStepId);
-        const toIdx = wf.steps.findIndex((s) => s.id === targetId);
-        if (fromIdx >= 0 && toIdx >= 0) {
-          pushUndo();
-          const [moved] = wf.steps.splice(fromIdx, 1);
-          wf.steps.splice(toIdx, 0, moved);
-          saveState();
-          renderAll();
-          showToast("手順の順番を入れ替えました");
+    // クイックピッカーモーダル
+    els.pickerSearchInput.addEventListener("input", () => renderPickerModal(els.pickerSearchInput.value));
+    els.pickerContent.addEventListener("click", (e) => {
+      const kindBtn = e.target.closest("[data-pick-kind]");
+      const appBtn = e.target.closest("[data-pick-app]");
+      if (kindBtn) {
+        addStepByKind(kindBtn.dataset.pickKind, pickerContext.insertIndex);
+        closeModal("modal-picker");
+      } else if (appBtn) {
+        const appName = appBtn.dataset.pickApp;
+        if (pickerContext.mode === "change-app" && pickerContext.stepId) {
+          const wf = currentWorkflow();
+          const step = wf.steps.find((s) => s.id === pickerContext.stepId);
+          const app = CATALOG.apps.find((a) => a.name === appName);
+          if (step && app) {
+            pushUndo();
+            const isRead = step.kind !== "output" || app.readOnly;
+            const ex = getAppExample(app, isRead);
+            step.app = app.name;
+            step.kind = isRead ? "input" : "output";
+            step.name = ex.name;
+            step.prompt = ex.prompt;
+            saveState();
+            renderAll();
+            showToast(`${app.name} を設定しました`);
+          }
+        } else {
+          addStepByApp(appName, pickerContext.insertIndex);
         }
+        closeModal("modal-picker");
       }
-      dragStepId = null;
-    });
-    els.routeList.addEventListener("dragend", () => {
-      dragStepId = null;
-      els.routeList
-        .querySelectorAll(".is-dragging, .is-drop-target")
-        .forEach((el) => el.classList.remove("is-dragging", "is-drop-target"));
     });
 
-    // 右ペイン：出力タブ（クリック＋左右キー）
+    // Claude に渡すドロワー内のタブ＆ボタン
     const tabs = [
       { id: "chat", el: els.tabChat },
       { id: "skill", el: els.tabSkill },
@@ -1333,55 +1556,47 @@
       t.el.addEventListener("click", () => {
         state.activeOutputTab = t.id;
         saveState();
-        renderOutputTabs();
+        renderExportDrawer();
       });
       t.el.addEventListener("keydown", (e) => {
         if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
           e.preventDefault();
-          const dir = e.key === "ArrowRight" ? 1 : -1;
-          const next = tabs[(idx + dir + tabs.length) % tabs.length];
+          const next = tabs[(idx + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
           state.activeOutputTab = next.id;
           saveState();
-          renderOutputTabs();
+          renderExportDrawer();
           next.el.focus();
         }
       });
     });
 
-    // コピー・保存・実行ボタン
+    els.skillNameInput.addEventListener("input", () => {
+      currentWorkflow().skillName = els.skillNameInput.value;
+      saveState();
+      renderExportDrawer();
+    });
     els.btnCopyPrimary.addEventListener("click", () => {
       const wf = currentWorkflow();
-      if (state.activeOutputTab === "skill") {
-        copyText(EX.generateSkillMarkdown(wf, CATALOG.apps), els.btnCopyPrimary);
-      } else if (state.activeOutputTab === "run") {
-        copyText(EX.generateChatPrompt(wf, CATALOG.apps, els.runMaterial.value), els.btnCopyPrimary);
-      } else {
-        copyText(EX.generateChatPrompt(wf, CATALOG.apps), els.btnCopyPrimary);
-      }
+      if (state.activeOutputTab === "skill") copyText(EX.generateSkillMarkdown(wf, CATALOG.apps), els.btnCopyPrimary);
+      else if (state.activeOutputTab === "run") copyText(EX.generateChatPrompt(wf, CATALOG.apps, els.runMaterial.value), els.btnCopyPrimary);
+      else copyText(EX.generateChatPrompt(wf, CATALOG.apps), els.btnCopyPrimary);
     });
-    els.btnCopyChat.addEventListener("click", () =>
-      copyText(EX.generateChatPrompt(currentWorkflow(), CATALOG.apps), els.btnCopyChat)
-    );
-    els.btnCopySkill.addEventListener("click", () =>
-      copyText(EX.generateSkillMarkdown(currentWorkflow(), CATALOG.apps), els.btnCopySkill)
-    );
+    els.btnCopyChat.addEventListener("click", () => copyText(EX.generateChatPrompt(currentWorkflow(), CATALOG.apps), els.btnCopyChat));
+    els.btnCopySkill.addEventListener("click", () => copyText(EX.generateSkillMarkdown(currentWorkflow(), CATALOG.apps), els.btnCopySkill));
     els.btnDownloadSkill.addEventListener("click", downloadSkillFile);
-    els.btnCopySchedule.addEventListener("click", () =>
-      copyText(EX.generateSchedulePrompt(currentWorkflow()), els.btnCopySchedule)
-    );
+    els.btnCopySchedule.addEventListener("click", () => copyText(EX.generateSchedulePrompt(currentWorkflow()), els.btnCopySchedule));
     els.btnFillSample.addEventListener("click", () => {
       const wf = currentWorkflow();
       const tmpl = CATALOG.templates.find((t) => t.id === wf.templateId) || CATALOG.templates[0];
       els.runMaterial.value = tmpl.sampleInput || "";
-      showToast("見本の材料を入力しました");
+      showToast("見本を入れました");
     });
     els.btnRunNow.addEventListener("click", runWorkflowNow);
-    els.btnCopyWithMaterial.addEventListener("click", () => {
-      const wf = currentWorkflow();
-      copyText(EX.generateChatPrompt(wf, CATALOG.apps, els.runMaterial.value), els.btnCopyWithMaterial);
-    });
+    els.btnCopyWithMaterial.addEventListener("click", () =>
+      copyText(EX.generateChatPrompt(currentWorkflow(), CATALOG.apps, els.runMaterial.value), els.btnCopyWithMaterial)
+    );
 
-    // 新規作成モーダル
+    // 新規作成・SKILL読込・図解ガイドモーダル
     els.templateGrid.addEventListener("click", (e) => {
       const card = e.target.closest("[data-template-choice]");
       if (!card) return;
@@ -1390,31 +1605,21 @@
     });
     els.btnConfirmNew.addEventListener("click", () => {
       const tmpl = CATALOG.templates.find((t) => t.id === newModalChoice) || null;
-      const customName = els.newWfName.value.trim();
       pushUndo();
-      const wf = makeWorkflowFromTemplate(tmpl, customName);
+      const wf = makeWorkflowFromTemplate(tmpl, els.newWfName.value.trim());
       state.workflows.push(wf);
       state.activeId = wf.id;
-      state.selectedStepId = wf.steps[0] ? wf.steps[0].id : null;
+      selectedStepId = null;
+      clearExecAnimation();
       saveState();
       renderAll();
       closeModal("modal-new");
       showToast(`「${wf.name}」を作成しました`);
     });
 
-    // アプリ選択モーダル
-    els.appSearchInput.addEventListener("input", () => renderAppPicker(els.appSearchInput.value));
-    els.appPickerList.addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-pick-app]");
-      if (!btn) return;
-      applyAppSelection(btn.dataset.pickApp, btn.dataset.pickMode);
-    });
-
-    // SKILL.md 読み込みモーダル
     els.importFileInput.addEventListener("change", async () => {
-      const file = els.importFileInput.files && els.importFileInput.files[0];
-      if (!file) return;
-      els.importTextarea.value = await file.text();
+      const f = els.importFileInput.files && els.importFileInput.files[0];
+      if (f) els.importTextarea.value = await f.text();
     });
     els.btnConfirmImport.addEventListener("click", () => {
       try {
@@ -1429,7 +1634,7 @@
         };
         state.workflows.push(wf);
         state.activeId = wf.id;
-        state.selectedStepId = wf.steps[0].id;
+        selectedStepId = null;
         saveState();
         renderAll();
         closeModal("modal-import");
@@ -1440,154 +1645,51 @@
       }
     });
 
-    // 初回3ステップ実践バー（DADS / Slack 型）
-    if (els.quickstartBar) {
-      els.quickstartBar.addEventListener("click", (e) => {
-        const stepBtn = e.target.closest("[data-qs-step]");
-        if (!stepBtn) return;
-        const stepKey = stepBtn.dataset.qsStep;
-        const wf = currentWorkflow();
-
-        if (stepKey === "inspect") {
-          setMobilePane("builder");
-          const targetStep = wf.steps[2] || wf.steps[0];
-          if (targetStep) {
-            state.selectedStepId = targetStep.id;
-            saveState();
-            renderRouteList();
-            const cardEl = els.routeList.querySelector(`[data-step-id="${targetStep.id}"]`);
-            spotlightElement(cardEl);
-          }
-          markQuickstartDone("inspect");
-        } else if (stepKey === "try") {
-          setMobilePane("output");
-          state.activeOutputTab = "run";
-          saveState();
-          renderOutputTabs();
-          const tmpl = CATALOG.templates.find((t) => t.id === wf.templateId) || CATALOG.templates[0];
-          if (!els.runMaterial.value.trim()) {
-            els.runMaterial.value = tmpl.sampleInput || "";
-          }
-          runWorkflowNow();
-          spotlightElement(els.runResult);
-        } else if (stepKey === "copy") {
-          setMobilePane("output");
-          if (state.activeOutputTab === "run" && !els.runMaterial.value.trim()) {
-            state.activeOutputTab = "chat";
-            saveState();
-            renderOutputTabs();
-          }
-          spotlightElement(els.btnCopyPrimary);
-          els.btnCopyPrimary.focus();
-        }
-      });
-    }
-    if (els.btnQsGuide) {
-      els.btnQsGuide.addEventListener("click", () => {
-        slideIndex = 0;
-        renderGuideSlide();
-        openModal("modal-guide");
-      });
-    }
-    if (els.btnQsDismiss) {
-      els.btnQsDismiss.addEventListener("click", () => {
-        qsState.dismissed = true;
-        saveQuickstart();
-        renderQuickstart();
-        showToast("案内を閉じました（右上の「使い方」からいつでも見られます）");
-      });
-    }
-
-    // 使い方ガイド（インタラクティブ図解＆クイック起動）
     els.slideStage.addEventListener("click", (e) => {
-      const kindBtn = e.target.closest("[data-guide-kind]");
-      if (kindBtn) {
-        guideSelectedKind = kindBtn.dataset.guideKind;
+      const kb = e.target.closest("[data-guide-kind]");
+      if (kb) {
+        guideSelectedKind = kb.dataset.guideKind;
         renderGuideSlide();
-        return;
-      }
-      const launchBtn = e.target.closest("[data-guide-launch]");
-      if (launchBtn) {
-        const tmplId = launchBtn.dataset.guideLaunch;
-        const tmpl = CATALOG.templates.find((t) => t.id === tmplId);
-        if (!tmpl) return;
-        let wf = state.workflows.find((w) => w.templateId === tmpl.id);
-        if (!wf) {
-          wf = makeWorkflowFromTemplate(tmpl);
-          state.workflows.push(wf);
-        }
-        state.activeId = wf.id;
-        state.selectedStepId = wf.steps[1] ? wf.steps[1].id : wf.steps[0].id;
-        saveState();
-        renderAll();
-        closeModal("modal-guide");
-        setMobilePane("builder");
-        showToast(`「${wf.name}」を開きました`);
       }
     });
-
     els.slideDots.addEventListener("click", (e) => {
-      const dot = e.target.closest("[data-slide-idx]");
-      if (!dot) return;
-      slideIndex = parseInt(dot.dataset.slideIdx, 10);
-      renderGuideSlide();
-    });
-    els.btnSlidePrev.addEventListener("click", () => {
-      if (slideIndex > 0) {
-        slideIndex--;
+      const d = e.target.closest("[data-slide-idx]");
+      if (d) {
+        slideIndex = parseInt(d.dataset.slideIdx, 10);
         renderGuideSlide();
       }
     });
-    els.btnSlideNext.addEventListener("click", () => {
-      if (slideIndex < SLIDES.length - 1) {
-        slideIndex++;
-        renderGuideSlide();
-      }
-    });
+    els.btnSlidePrev.addEventListener("click", () => { if (slideIndex > 0) { slideIndex--; renderGuideSlide(); } });
+    els.btnSlideNext.addEventListener("click", () => { if (slideIndex < SLIDES.length - 1) { slideIndex++; renderGuideSlide(); } });
     els.btnSlideTry.addEventListener("click", () => {
-      const tmpl = CATALOG.templates[0];
-      let wf = state.workflows.find((w) => w.templateId === tmpl.id);
-      if (!wf) {
-        wf = makeWorkflowFromTemplate(tmpl);
-        state.workflows.push(wf);
-      }
-      state.activeId = wf.id;
-      state.activeOutputTab = "run";
-      els.runMaterial.value = tmpl.sampleInput || "";
-      setMobilePane("output");
-      saveState();
-      renderAll();
       closeModal("modal-guide");
-      runWorkflowNow();
-      spotlightElement(els.runResult);
+      els.btnTestFlow.click();
     });
 
-    // モーダル閉じる
     document.querySelectorAll("[data-close-modal]").forEach((btn) => {
       btn.addEventListener("click", () => closeModal(btn.dataset.closeModal));
     });
     document.querySelectorAll(".modal-backdrop").forEach((bg) => {
-      bg.addEventListener("click", (e) => {
-        if (e.target === bg) closeModal(bg.id);
-      });
+      bg.addEventListener("click", (e) => { if (e.target === bg) closeModal(bg.id); });
     });
 
-    // キーボードショートカット
+    // キーボード＆リサイズ
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         closeAllModals();
         els.moreMenu.hidden = true;
         els.btnMore.setAttribute("aria-expanded", "false");
+        els.paletteSidebar.classList.remove("is-open-mobile");
+        if (selectedStepId || exportOpen) {
+          selectedStepId = null;
+          exportOpen = false;
+          renderAll();
+        }
         return;
       }
       if (!els.modalGuide.hidden) {
-        if (e.key === "ArrowRight" && slideIndex < SLIDES.length - 1) {
-          slideIndex++;
-          renderGuideSlide();
-        } else if (e.key === "ArrowLeft" && slideIndex > 0) {
-          slideIndex--;
-          renderGuideSlide();
-        }
+        if (e.key === "ArrowRight" && slideIndex < SLIDES.length - 1) { slideIndex++; renderGuideSlide(); }
+        else if (e.key === "ArrowLeft" && slideIndex > 0) { slideIndex--; renderGuideSlide(); }
         return;
       }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !e.target.closest("input, textarea")) {
@@ -1596,10 +1698,14 @@
         else doUndo();
       }
     });
+
+    window.addEventListener("resize", () => renderFlowBoard());
   }
 
-  // 初期化（デジタル庁 DADS 準拠：ユーザー押下なしの自動モーダルは表示せず、実画面＋3ステップバーを即表示）
+  // 初期化
   initTheme();
+  renderPaletteOps();
+  renderPaletteApps("");
   bindEvents();
   renderAll();
 })();
