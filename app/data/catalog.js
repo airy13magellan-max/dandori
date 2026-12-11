@@ -8,7 +8,7 @@
   root.DANDORI_CATALOG = data;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   return {
-  "pluginVersion": "0.6.0",
+  "pluginVersion": "0.7.0",
   "apps": [
     {
       "id": "gmail",
@@ -17,6 +17,7 @@
       "icon": "gmail.png",
       "connect": "Claude の公式コネクタ「Gmail」でつなぐ",
       "readOnly": false,
+      "draftOnly": false,
       "hasOfficialConnector": true,
       "readExample": "メールを読む：Gmail で「〇〇」に当てはまる未読メールを探して読む。",
       "writeExample": "返信の下書きを作る：Gmail に返信の下書きを作る。送信はしない。"
@@ -28,6 +29,7 @@
       "icon": "google-calendar.png",
       "connect": "Claude の公式コネクタ「Google Calendar」でつなぐ",
       "readOnly": false,
+      "draftOnly": false,
       "hasOfficialConnector": true,
       "readExample": "予定を読む：Google カレンダーで今日の予定を読む。",
       "writeExample": "予定を作る：Google カレンダーに予定を作る。作る前に日時と参加者を見せて確認を取る。"
@@ -39,6 +41,7 @@
       "icon": "google-drive.png",
       "connect": "Claude の公式コネクタ「Google Drive」でつなぐ",
       "readOnly": false,
+      "draftOnly": false,
       "hasOfficialConnector": true,
       "readExample": "ファイルを読む：Google ドライブで「〇〇」という名前のファイルを探して読む。",
       "writeExample": "ファイルに保存する：結果を Google ドライブに新しいファイルとして保存する。保存する前に確認を取る。"
@@ -50,6 +53,7 @@
       "icon": "google-meet.png",
       "connect": "Meet だけの公式コネクタは無い。会議のメモは「Google Drive」、会議の予定は「Google Calendar」のコネクタを使う",
       "readOnly": false,
+      "draftOnly": false,
       "hasOfficialConnector": false,
       "readExample": "会議のメモを読む：Google ドライブにある Google Meet の会議のメモ（文字起こし）を探して読む。",
       "writeExample": "Meet の会議を入れる：Google カレンダーに Google Meet つきの予定を作る。作る前に日時と参加者を見せて確認を取る。"
@@ -61,6 +65,7 @@
       "icon": "google-docs.png",
       "connect": "Claude の公式コネクタ「Google Docs」でつなぐ",
       "readOnly": false,
+      "draftOnly": false,
       "hasOfficialConnector": true,
       "readExample": "文書を読む：Google ドキュメントで「〇〇」という文書を探して読む。",
       "writeExample": "文書に書く：結果を Google ドキュメントの新しい文書に書く。書く前に確認を取る。"
@@ -72,6 +77,7 @@
       "icon": "google-sheets.png",
       "connect": "Claude の公式コネクタ「Google Sheets」でつなぐ",
       "readOnly": false,
+      "draftOnly": false,
       "hasOfficialConnector": true,
       "readExample": "表を読む：Google スプレッドシート「〇〇」の表を読む。",
       "writeExample": "表に行を足す：Google スプレッドシート「〇〇」の表の最後に1行足す。足す前に中身を見せて確認を取る。"
@@ -83,6 +89,7 @@
       "icon": "microsoft365.svg",
       "connect": "Claude の公式コネクタ「Microsoft 365」でつなぐ（Outlook・Teams・OneDrive・SharePoint。今は探す・読むだけ）",
       "readOnly": true,
+      "draftOnly": false,
       "hasOfficialConnector": true,
       "readExample": "Outlook のメールを読む：Outlook で「〇〇」に当てはまるメールを探して読む。\nTeams のメッセージを読む：Teams の「〇〇」のチャットやチャンネルのメッセージを読む。",
       "writeExample": ""
@@ -94,6 +101,7 @@
       "icon": "zoom.svg",
       "connect": "Claude の公式コネクタ「Zoom」でつなぐ",
       "readOnly": false,
+      "draftOnly": false,
       "hasOfficialConnector": true,
       "readExample": "会議の記録を読む：Zoom の直近の会議の記録とまとめを読む。",
       "writeExample": "会議を入れる：Zoom の会議を作る。作る前に日時と参加者を見せて確認を取る。"
@@ -105,6 +113,7 @@
       "icon": "slack.png",
       "connect": "Claude の公式コネクタ「Slack」でつなぐ",
       "readOnly": false,
+      "draftOnly": false,
       "hasOfficialConnector": true,
       "readExample": "チャンネルを読む：Slack の #〇〇 チャンネルの今日のメッセージを読む。",
       "writeExample": "メッセージを投稿する：Slack の #〇〇 チャンネルに投稿する。投稿する前に文面を見せて確認を取る。"
@@ -116,6 +125,7 @@
       "icon": "discord.svg",
       "connect": "Claude の公式コネクタは無い。Zapier のコネクタか、Claude Code では Discord の MCP サーバー（非公式）を入れてつなぐ",
       "readOnly": false,
+      "draftOnly": false,
       "hasOfficialConnector": false,
       "readExample": "チャンネルを読む：Discord の #〇〇 チャンネルの新しいメッセージを読む。",
       "writeExample": "メッセージを送る：Discord の #〇〇 チャンネルに送る。送る前に文面を見せて確認を取る。"
@@ -127,9 +137,94 @@
       "icon": "line.svg",
       "connect": "claude.ai のコネクタは無い。Claude Code に LINE ヤフーが出している LINE Bot の MCP サーバーを入れてつなぐ",
       "readOnly": false,
+      "draftOnly": false,
       "hasOfficialConnector": false,
       "readExample": "友だちの情報を読む：LINE公式アカウントの友だちの数とプロフィールを読む。",
       "writeExample": "メッセージを送る：LINE公式アカウントからメッセージを送る。送る前に文面と送る相手を見せて確認を取る。一斉配信は頼まれたときだけ。"
+    },
+    {
+      "id": "x",
+      "name": "X",
+      "category": "SNS",
+      "icon": "x.svg",
+      "connect": "X 単体の公式コネクタは無い。Claude のコネクタ一覧にある SNS 連携コネクタ（Metricool・Typefully・Buffer 等）や Zapier のコネクタ、または Claude Code では X の MCP サーバーを入れてつなぐ",
+      "readOnly": false,
+      "draftOnly": false,
+      "hasOfficialConnector": false,
+      "readExample": "過去の投稿を読む：X の直近の投稿と反応（いいね・返信数）を読む。",
+      "writeExample": "投稿を作る：X に投稿する（または予約に入れる）。投稿する前に文面を見せて確認を取る。"
+    },
+    {
+      "id": "instagram",
+      "name": "Instagram",
+      "category": "SNS",
+      "icon": "instagram.svg",
+      "connect": "Instagram 単体の公式コネクタは無い。Claude のコネクタ一覧にある SNS 連携コネクタ（Metricool・Buffer 等）や Zapier のコネクタ、または Claude Code では Instagram の MCP サーバーを入れてつなぐ",
+      "readOnly": false,
+      "draftOnly": false,
+      "hasOfficialConnector": false,
+      "readExample": "投稿と反応を読む：Instagram の直近の投稿文と反応（いいね・保存数）を読む。",
+      "writeExample": "投稿を作る：Instagram に投稿する（または予約に入れる）。投稿する前に文面と画像案を見せて確認を取る。"
+    },
+    {
+      "id": "threads",
+      "name": "Threads",
+      "category": "SNS",
+      "icon": "threads.svg",
+      "connect": "Threads 単体の公式コネクタは無い。Claude のコネクタ一覧にある SNS 連携コネクタ（Typefully・Buffer 等）や Zapier のコネクタ、または Claude Code では Threads の MCP サーバーを入れてつなぐ",
+      "readOnly": false,
+      "draftOnly": false,
+      "hasOfficialConnector": false,
+      "readExample": "投稿と反応を読む：Threads の直近の投稿と返信を読む。",
+      "writeExample": "投稿を作る：Threads に投稿する（または予約に入れる）。投稿する前に文面を見せて確認を取る。"
+    },
+    {
+      "id": "youtube",
+      "name": "YouTube",
+      "category": "SNS",
+      "icon": "youtube.svg",
+      "connect": "YouTube 単体の公式コネクタは無い。Claude のコネクタ一覧にある SNS 連携コネクタ（Metricool・Buffer 等）や Zapier のコネクタ、または Claude Code では YouTube の MCP サーバーを入れてつなぐ",
+      "readOnly": false,
+      "draftOnly": false,
+      "hasOfficialConnector": false,
+      "readExample": "動画の情報を読む：YouTube チャンネルの直近の動画タイトル・概要欄・再生数を読む。",
+      "writeExample": "動画の説明文を整える：YouTube の動画タイトル・概要欄・タグ案を作って下書き／予約に入れる。公開する前に内容を見せて確認を取る。"
+    },
+    {
+      "id": "tiktok",
+      "name": "TikTok",
+      "category": "SNS",
+      "icon": "tiktok.svg",
+      "connect": "TikTok 単体の公式コネクタは無い。Claude のコネクタ一覧にある SNS 連携コネクタ（Metricool・Buffer 等）や Zapier のコネクタ、または Claude Code では TikTok の MCP サーバーを入れてつなぐ",
+      "readOnly": false,
+      "draftOnly": false,
+      "hasOfficialConnector": false,
+      "readExample": "動画の反応を読む：TikTok の直近の投稿と再生数・コメントを読む。",
+      "writeExample": "投稿の準備をする：TikTok 用のキャプション・ハッシュタグ案を作って下書き／予約に入れる。公開する前に内容を見せて確認を取る。"
+    },
+    {
+      "id": "facebook",
+      "name": "Facebook",
+      "category": "SNS",
+      "icon": "facebook.svg",
+      "connect": "Facebook 単体の公式コネクタは無い。Claude のコネクタ一覧にある SNS 連携コネクタ（Metricool・Buffer 等）や Zapier のコネクタ、または Claude Code では Facebook の MCP サーバーを入れてつなぐ",
+      "readOnly": false,
+      "draftOnly": false,
+      "hasOfficialConnector": false,
+      "readExample": "ページの投稿を読む：Facebook ページの直近の投稿と反応を読む。",
+      "writeExample": "ページに投稿する：Facebook ページに投稿する（または予約に入れる）。投稿する前に文面を見せて確認を取る。"
+    },
+    {
+      "id": "note",
+      "name": "note",
+      "category": "SNS",
+      "icon": "note.svg",
+      "connect": "note の公式投稿 API・公式コネクタは無い。公開記事の読み込みや下書き作成までを Claude で行い、投稿・公開は自分で貼り付けるか Claude Code のブラウザ操作で下書き保存する（自動公開はしない）",
+      "readOnly": false,
+      "draftOnly": true,
+      "hasOfficialConnector": false,
+      "readExample": "公開記事を読む：note の記事 URL や下書きメモを読み、構成と要点を抜き出す。",
+      "writeExample": "記事の下書きを作る：note 記事のタイトル案・見出し構成・本文の下書きを作る。公開はしない（確認後に貼り付け、または下書き保存する）。"
     },
     {
       "id": "dropbox",
@@ -138,6 +233,7 @@
       "icon": "dropbox.svg",
       "connect": "Claude の公式コネクタ「Dropbox」でつなぐ",
       "readOnly": false,
+      "draftOnly": false,
       "hasOfficialConnector": true,
       "readExample": "ファイルを読む：Dropbox で「〇〇」という名前のファイルを探して読む。",
       "writeExample": "ファイルに保存する：結果を Dropbox に新しいファイルとして保存する。保存する前に確認を取る。"
@@ -149,6 +245,7 @@
       "icon": "box.svg",
       "connect": "Claude の公式コネクタ「Box」でつなぐ",
       "readOnly": false,
+      "draftOnly": false,
       "hasOfficialConnector": true,
       "readExample": "ファイルを読む：Box で「〇〇」という名前のファイルを探して読む。",
       "writeExample": "ファイルに保存する：結果を Box に新しいファイルとして保存する。保存する前に確認を取る。"
@@ -160,6 +257,7 @@
       "icon": "notion.svg",
       "connect": "Claude の公式コネクタ「Notion」でつなぐ",
       "readOnly": false,
+      "draftOnly": false,
       "hasOfficialConnector": true,
       "readExample": "ページを読む：Notion で「〇〇」というページを探して読む。",
       "writeExample": "ページを作る：Notion の「〇〇」の下に新しいページを作る。作る前に中身を見せて確認を取る。"
@@ -171,6 +269,7 @@
       "icon": "trello.svg",
       "connect": "Claude の公式コネクタ「Trello」でつなぐ",
       "readOnly": false,
+      "draftOnly": false,
       "hasOfficialConnector": true,
       "readExample": "カードを読む：Trello のボード「〇〇」のカードを読む。",
       "writeExample": "カードを作る：Trello のボード「〇〇」のリスト「〇〇」にカードを作る。作る前に確認を取る。"
@@ -182,6 +281,7 @@
       "icon": "asana.svg",
       "connect": "Claude の公式コネクタ「Asana」でつなぐ",
       "readOnly": false,
+      "draftOnly": false,
       "hasOfficialConnector": true,
       "readExample": "タスクを読む：Asana のプロジェクト「〇〇」のタスクを読む。",
       "writeExample": "タスクを作る：Asana のプロジェクト「〇〇」にタスクを作る。作る前に確認を取る。"
@@ -193,6 +293,7 @@
       "icon": "hubspot.svg",
       "connect": "Claude の公式コネクタ「HubSpot」でつなぐ",
       "readOnly": false,
+      "draftOnly": false,
       "hasOfficialConnector": true,
       "readExample": "顧客と商談を読む：HubSpot で「〇〇」の会社・連絡先・商談の情報を読む。",
       "writeExample": "記録を更新する：HubSpot の「〇〇」の商談にメモを足す。足す前に中身を見せて確認を取る。"
@@ -204,6 +305,7 @@
       "icon": "canva.png",
       "connect": "Claude の公式コネクタ「Canva」でつなぐ",
       "readOnly": false,
+      "draftOnly": false,
       "hasOfficialConnector": true,
       "readExample": "デザインを探す：Canva で「〇〇」のデザインを探して中身を読む。",
       "writeExample": "デザインを作る：Canva で「〇〇」のデザインを作る。公開や共有はしない。"
@@ -298,7 +400,7 @@
       "id": "one-source-three-posts",
       "skillName": "one-source-three-posts",
       "name": "ひとつのネタを SNS 3本に",
-      "summary": "X の投稿3案と note の見出し構成を作る",
+      "summary": "X の反応を読み、X・Instagram・note の3媒体向け案を作って確認のうえ X へ投稿・予約（SNS 連携見本）",
       "sampleInput": "毎朝30分かかっていた問い合わせメールの仕分けを、Claude で「分類→急ぎだけ返信下書き→一覧表」の型にしたら、確認込みで5分になった。全部を自動送信せず『下書きまで』で止めるのが安心して続けるコツ。",
       "steps": [
         {
@@ -314,22 +416,22 @@
           "prompt": "自分で体験した話や数字のメモを貼ってもらう。"
         },
         {
-          "kind": "ai",
-          "name": "X の投稿を3案作る",
-          "app": "",
-          "prompt": "140字以内で3案。1案目は結論から、2案目は数字から、3案目は問いかけから始める。"
+          "kind": "input",
+          "name": "過去の反応を読む",
+          "app": "X",
+          "prompt": "X の直近の投稿と反応（いいね・返信数）を読み、伝わりやすい切り口を参考にする。"
         },
         {
           "kind": "ai",
-          "name": "note の見出しを作る",
+          "name": "SNS 3媒体向けに作る",
           "app": "",
-          "prompt": "note 記事のタイトル案3つと、見出し構成（5つ前後）を作る。"
+          "prompt": "X の投稿を140字以内で3案（1案目は結論から、2案目は数字から、3案目は問いかけから）、Instagram の投稿案（画像見出し＋本文）、note 記事のタイトル案3つと見出し構成（5つ前後）を作る。"
         },
         {
           "kind": "output",
-          "name": "案を並べて出す",
-          "app": "",
-          "prompt": "X の3案と note の構成を見出しつきで並べる。どれが良いか一言ずつ添える。投稿はしない。"
+          "name": "確認して X へ投稿・予約する",
+          "app": "X",
+          "prompt": "X の3案・Instagram 案・note の構成を見出しつきで並べ、どれが良いか一言ずつ添える。選ばれた X の案を投稿または予約に入れる。投稿する前に文面を見せて確認を取る。"
         }
       ]
     },

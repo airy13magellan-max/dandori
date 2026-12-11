@@ -7,8 +7,8 @@
 
 ## 構成
 
-- `index.html` / `assets/`: 公式 LP と18アプリのアイコン素材
-- `app/`: 動く dandori アプリ本体（縦の路線図ビルダー・5種手順・18アプリ連携・SKILL.md/チャット版/試運転・SKILL.md 逆インポート・複数ワークフロー保存・ライト/ダーク両対応）
+- `index.html` / `assets/`: 公式 LP と25アプリ（SNS 7種含む）のアイコン素材
+- `app/`: 動く dandori アプリ本体（縦の路線図ビルダー・5種手順・25アプリ連携〔X・Instagram・Threads・YouTube・TikTok・Facebook・note 含む〕・SKILL.md/チャット版/試運転・SKILL.md 逆インポート・複数ワークフロー保存・ライト/ダーク両対応）
 - `scripts/sync-from-plugin.py`: 本格版プラグイン（`cronosevar-plugins`）の正本 `format.md`・`templates/` から `app/data/catalog.js` を自動同期
 - `scripts/verify-app.mjs`: 書き出し形式・逆インポート・バリデーションの自動検証テスト
 - `scripts/build-artifact.py`: Claude.ai アーティファクトへそのまま貼れる単一自己完結 HTML（`dist/dandori-artifact.html`）を自動生成

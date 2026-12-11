@@ -29,14 +29,23 @@ function test(name, fn) {
 
 console.log("dandori アプリ自動テスト開始...");
 
-test("18アプリが定義され、すべてのアイコンファイルが存在する", () => {
-  assert.equal(catalog.apps.length, 18);
+test("25アプリ（SNS 7種含む）が定義され、すべてのアイコンファイルが存在する", () => {
+  assert.equal(catalog.apps.length, 25);
   for (const app of catalog.apps) {
     const iconPath = path.join(ROOT, "assets", "icons", app.icon);
     assert.ok(fs.existsSync(iconPath), `アイコン不足: ${app.icon}`);
     assert.ok(app.connect.length > 0, `つなぎ方不足: ${app.name}`);
     assert.ok(!app.name.includes("LINE "), "LINE公式アカウントに不要なスペースが入っています");
   }
+  const snsNames = ["X", "Instagram", "Threads", "YouTube", "TikTok", "Facebook", "note"];
+  for (const name of snsNames) {
+    const app = catalog.apps.find((a) => a.name === name);
+    assert.ok(app, `SNS アプリ不足: ${name}`);
+    assert.equal(app.category, "SNS");
+    assert.equal(app.hasOfficialConnector, false);
+  }
+  const noteApp = catalog.apps.find((a) => a.name === "note");
+  assert.equal(noteApp.draftOnly, true);
 });
 
 test("4つのひな形が存在し、各ひな形に sampleInput がある", () => {
@@ -113,7 +122,7 @@ test("定期実行プロンプトが安全ルールを含んで生成される",
   assert.ok(sched.includes("下書きとして結果に書くまでで止める"));
 });
 
-test("バリデーションが存在しない分岐番号と Microsoft 365 書き込みを検知する", () => {
+test("バリデーションが存在しない分岐番号・Microsoft 365 書き込み・note 自動公開を検知する", () => {
   const badWf = {
     name: "テスト:危険",
     skillName: "schedule",
@@ -127,6 +136,37 @@ test("バリデーションが存在しない分岐番号と Microsoft 365 書�
   assert.ok(issues.some((i) => i.level === "error" && i.message.includes("手順9")));
   assert.ok(issues.some((i) => i.level === "warn" && i.message.includes("Microsoft 365")));
   assert.ok(issues.some((i) => i.level === "warn" && i.message.includes("予約語")));
+
+  const badNoteWf = {
+    name: "note自動投稿テスト",
+    skillName: "note-auto",
+    steps: [
+      { kind: "trigger", name: "開始", app: "", prompt: "開始" },
+      { kind: "output", name: "記事公開", app: "note", prompt: "そのまま記事を公開する。" },
+    ],
+  };
+  const noteIssues = ex.validateWorkflow(badNoteWf, catalog.apps);
+  assert.ok(noteIssues.some((i) => i.level === "warn" && i.message.includes("note")));
+
+  const safeNoteWf = {
+    ...badNoteWf,
+    steps: [
+      { kind: "trigger", name: "開始", app: "", prompt: "開始" },
+      { kind: "output", name: "記事の下書きを作る", app: "note", prompt: "見出しと本文の下書きを作る。公開はしない。" },
+    ],
+  };
+  const safeIssues = ex.validateWorkflow(safeNoteWf, catalog.apps);
+  assert.ok(!safeIssues.some((i) => i.level === "warn" && i.message.includes("note")));
+});
+
+test("SNS 連携ひな形 (one-source-three-posts) が X のつなぎ方と安全ルールを書き出す", () => {
+  const snsTmpl = catalog.templates.find((t) => t.id === "one-source-three-posts");
+  const md = ex.generateSkillMarkdown(snsTmpl, catalog.apps);
+  assert.ok(md.includes("## 使うアプリ"));
+  assert.ok(md.includes("- X："));
+  assert.ok(md.includes("（受け取る・X）"));
+  assert.ok(md.includes("（出力・X）"));
+  assert.ok(md.includes("実行する前に内容を見せて確認を取る"));
 });
 
 console.log(`\n全 ${passed} 件のテストに合格しました。`);

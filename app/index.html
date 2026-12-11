@@ -66,7 +66,7 @@
       <div class="palette-head">
         <div class="palette-tabs" role="tablist" aria-label="ブロックの分類">
           <button type="button" class="palette-tab" id="ptab-ops" role="tab" aria-selected="true" data-ptab="ops">操作</button>
-          <button type="button" class="palette-tab" id="ptab-apps" role="tab" aria-selected="false" data-ptab="apps">アプリ (18)</button>
+          <button type="button" class="palette-tab" id="ptab-apps" role="tab" aria-selected="false" data-ptab="apps">アプリ (25)</button>
         </div>
         <button type="button" class="btn btn-icon btn-ghost mobile-only" id="btn-close-palette" aria-label="パレットを閉じる">✕</button>
       </div>
@@ -77,12 +77,13 @@
         <div id="palette-ops-grid" class="palette-ops-list"></div>
       </div>
 
-      <!-- 18アプリアイコン -->
+      <!-- 25アプリアイコン（SNS 7種含む） -->
       <div id="palette-apps-pane" class="palette-body" hidden>
         <div class="palette-search-wrap">
           <label class="sr-only" for="palette-app-search">アプリを検索</label>
-          <input id="palette-app-search" class="palette-search" type="search" placeholder="アプリを検索...">
+          <input id="palette-app-search" class="palette-search" type="search" placeholder="アプリ・SNSを検索...">
         </div>
+        <div id="palette-cat-chips" class="palette-cat-chips" role="group" aria-label="アプリの分類で絞り込む"></div>
         <div id="palette-apps-grid" class="palette-apps-grid"></div>
       </div>
     </aside>
@@ -223,7 +224,7 @@
       <div class="modal-body">
         <div class="field">
           <label class="sr-only" for="picker-search-input">操作・アプリを検索</label>
-          <input id="picker-search-input" class="text-input" type="search" placeholder="操作やアプリを検索（例：AI、Gmail、Slack、LINE）">
+          <input id="picker-search-input" class="text-input" type="search" placeholder="操作やアプリを検索（例：AI、X、Instagram、note、Gmail）">
         </div>
         <div id="picker-content"></div>
       </div>

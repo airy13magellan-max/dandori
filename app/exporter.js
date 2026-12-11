@@ -208,6 +208,16 @@
             level: "warn",
             message: `手順${num}：${step.app} は現在「読むだけ」対応です。出力は下書き表示にするのが安全です。`,
           });
+        } else if (
+          info &&
+          info.draftOnly &&
+          step.kind === "output" &&
+          !/下書き|公開はしない|公開しない/.test(String(step.prompt || ""))
+        ) {
+          issues.push({
+            level: "warn",
+            message: `手順${num}：${step.app} は公式投稿 API が無いため、下書き作成まで（「公開はしない」と明記）にしてください。`,
+          });
         }
       }
     });

@@ -2249,9 +2249,9 @@
           <div class="bento-tile">
             <div class="bento-header">
               <h3 class="bento-title">ブロックに組み込めるアプリ</h3>
-              <span class="bento-count">18<small>アプリ</small></span>
+              <span class="bento-count">25<small>アプリ</small></span>
             </div>
-            <ul class="apps-list" aria-label="18のアプリ">
+            <ul class="apps-list" aria-label="25のアプリ">
               <li class="app-tag"><img class="app-logo" src="assets/icons/gmail.png" width="18" height="18" alt="" loading="lazy">Gmail</li>
               <li class="app-tag"><img class="app-logo" src="assets/icons/google-calendar.png" width="18" height="18" alt="" loading="lazy">Google カレンダー</li>
               <li class="app-tag"><img class="app-logo" src="assets/icons/google-drive.png" width="18" height="18" alt="" loading="lazy">Google ドライブ</li>
@@ -2262,7 +2262,14 @@
               <li class="app-tag"><img class="app-logo" src="assets/icons/zoom.svg" width="18" height="18" alt="" loading="lazy">Zoom</li>
               <li class="app-tag"><img class="app-logo" src="assets/icons/slack.png" width="18" height="18" alt="" loading="lazy">Slack</li>
               <li class="app-tag"><img class="app-logo" src="assets/icons/discord.svg" width="18" height="18" alt="" loading="lazy">Discord</li>
-              <li class="app-tag"><img class="app-logo" src="assets/icons/line.svg" width="18" height="18" alt="" loading="lazy">LINE 公式アカウント</li>
+              <li class="app-tag"><img class="app-logo" src="assets/icons/line.svg" width="18" height="18" alt="" loading="lazy">LINE公式アカウント</li>
+              <li class="app-tag"><img class="app-logo" src="assets/icons/x.svg" width="18" height="18" alt="" loading="lazy">X</li>
+              <li class="app-tag"><img class="app-logo" src="assets/icons/instagram.svg" width="18" height="18" alt="" loading="lazy">Instagram</li>
+              <li class="app-tag"><img class="app-logo" src="assets/icons/threads.svg" width="18" height="18" alt="" loading="lazy">Threads</li>
+              <li class="app-tag"><img class="app-logo" src="assets/icons/youtube.svg" width="18" height="18" alt="" loading="lazy">YouTube</li>
+              <li class="app-tag"><img class="app-logo" src="assets/icons/tiktok.svg" width="18" height="18" alt="" loading="lazy">TikTok</li>
+              <li class="app-tag"><img class="app-logo" src="assets/icons/facebook.svg" width="18" height="18" alt="" loading="lazy">Facebook</li>
+              <li class="app-tag"><img class="app-logo" src="assets/icons/note.svg" width="18" height="18" alt="" loading="lazy">note</li>
               <li class="app-tag"><img class="app-logo" src="assets/icons/dropbox.svg" width="18" height="18" alt="" loading="lazy">Dropbox</li>
               <li class="app-tag"><img class="app-logo" src="assets/icons/box.svg" width="18" height="18" alt="" loading="lazy">Box</li>
               <li class="app-tag"><img class="app-logo" src="assets/icons/notion.svg" width="18" height="18" alt="" loading="lazy">Notion</li>
@@ -2271,7 +2278,7 @@
               <li class="app-tag"><img class="app-logo" src="assets/icons/hubspot.svg" width="18" height="18" alt="" loading="lazy">HubSpot</li>
               <li class="app-tag"><img class="app-logo" src="assets/icons/canva.png" width="18" height="18" alt="" loading="lazy">Canva</li>
             </ul>
-            <p class="dads-note">※ アプリとつなぐには、あなたの Claude でコネクタの設定が要ります。Microsoft 365 は今は読むだけ。Discord・LINE 公式アカウントは公式のコネクタが無く、別の方法でつなぎます。</p>
+            <p class="dads-note">※ アプリとつなぐには、あなたの Claude でコネクタの設定が要ります。Microsoft 365 は今は読むだけ。Discord・LINE公式アカウント・各 SNS（X・Instagram・Threads・YouTube・TikTok・Facebook）は単体の公式コネクタが無く、SNS 連携コネクタ（Metricool・Typefully・Buffer 等）や Zapier・MCP でつなぎます。note は下書き作成まで（自動公開なし）。</p>
           </div>
         </div>
       </div>
@@ -2544,21 +2551,22 @@
       },
       sns: {
         name: "ひとつのネタを SNS 3本に",
-        needsConnector: false,
-        defaultIndex: 2,
+        needsConnector: true,
+        defaultIndex: 3,
         nodes: [
-          { kind: "trigger", name: "ネタメモができたら開始", prompt: "気づきやメモを1つ貼ったときに開始する。" },
-          { kind: "input",   name: "ネタ1つを受け取る", prompt: "箇条書きや音声メモの文章をそのまま読み込む。" },
-          { kind: "ai",      name: "3媒体向けに書き分け", prompt: "短文SNS・ビジネスSNS・記事導入の3パターンに文字数と口調を合わせて下書きを作る。" },
-          { kind: "output",  name: "下書き3本を出力", prompt: "そのまま直して使える下書き3本を返す。投稿はしない。" }
+          { kind: "trigger", name: "ネタメモができたら開始", prompt: "書きたいネタができたら開始する。" },
+          { kind: "input",   name: "ネタのメモを受け取る", prompt: "自分で体験した話や数字のメモをそのまま読み込む。" },
+          { kind: "input",   name: "過去の反応を読む", app: "X", prompt: "X の直近の投稿と反応（いいね・返信数）を読み、伝わりやすい切り口を参考にする。" },
+          { kind: "ai",      name: "SNS 3媒体向けに作る", prompt: "X（140字×3案）・Instagram（画像見出し＋本文）・note（タイトル案3つ＋見出し構成）に書き分ける。" },
+          { kind: "output",  name: "確認して X へ投稿・予約", app: "X", prompt: "3媒体の案を並べて見せ、選ばれた X の案だけ確認のうえ投稿または予約に入れる。" }
         ],
         resultHtml: `
           <div class="result-preview-card">
             <h4>このブロックを動かすと返る下書き 3本</h4>
             <ul class="mini-list">
-              <li><strong>短文 SNS</strong>：朝の問い合わせ、「急ぎだけ返信案」に絞ったら判断が軽くなった。</li>
-              <li><strong>ビジネス SNS</strong>：小規模チームの自動化は「送信」より「仕分けと下書き」から。</li>
-              <li><strong>記事の導入</strong>：毎朝のメール仕分けだけ任せて、確認は自分が握る手順を整理。</li>
+              <li><strong>X（短文3案）</strong>：朝の問い合わせ、「急ぎだけ返信案」に絞ったら判断が軽くなった。</li>
+              <li><strong>Instagram</strong>：画像見出し「全部自動化しない方が続く理由」＋保存向け本文案。</li>
+              <li><strong>note（見出し構成）</strong>：毎朝のメール仕分けだけ任せて、確認は自分が握る手順を整理。</li>
             </ul>
           </div>`
       },

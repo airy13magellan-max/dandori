@@ -31,6 +31,13 @@ APP_ICON_MAP = {
     "Slack": "slack.png",
     "Discord": "discord.svg",
     "LINE公式アカウント": "line.svg",
+    "X": "x.svg",
+    "Instagram": "instagram.svg",
+    "Threads": "threads.svg",
+    "YouTube": "youtube.svg",
+    "TikTok": "tiktok.svg",
+    "Facebook": "facebook.svg",
+    "note": "note.svg",
     "Dropbox": "dropbox.svg",
     "Box": "box.svg",
     "Notion": "notion.svg",
@@ -70,7 +77,7 @@ TEMPLATE_META = {
         ),
     },
     "one-source-three-posts": {
-        "summary": "X の投稿3案と note の見出し構成を作る",
+        "summary": "X の反応を読み、X・Instagram・note の3媒体向け案を作って確認のうえ X へ投稿・予約（SNS 連携見本）",
         "sampleInput": (
             "毎朝30分かかっていた問い合わせメールの仕分けを、Claude で「分類→急ぎだけ返信下書き→一覧表」の型にしたら、"
             "確認込みで5分になった。全部を自動送信せず『下書きまで』で止めるのが安心して続けるコツ。"
@@ -126,6 +133,7 @@ def parse_apps(format_md: Path) -> list[dict]:
                     "icon": icon,
                     "connect": connect,
                     "readOnly": name == "Microsoft 365",
+                    "draftOnly": name == "note",
                     "hasOfficialConnector": not any(
                         kw in connect for kw in ("公式コネクタは無い", "コネクタは無い")
                     ),
