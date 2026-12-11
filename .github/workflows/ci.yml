@@ -1,0 +1,28 @@
+name: Verify dandori App
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check JS syntax
+        run: |
+          node --check app/data/icons.js
+          node --check app/data/catalog.js
+          node --check app/exporter.js
+          node --check app/app.js
+      - name: Run automated tests
+        run: node scripts/verify-app.mjs
+      - name: Verify single-file artifact build
+        run: python3 scripts/build-artifact.py --out /tmp/dandori-artifact.html
