@@ -1,0 +1,2703 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>dandori（ダンドリ）by クロノスエバー｜ブロックを並べて、業務を自動化。</title>
+  <meta name="description" content="5種類のブロックをパズルのように並べるだけで、Claude の自動化ワークフローが完成。0円・APIキー不要・サーバー不要。すぐ試せるひな形4つ付き。">
+  <meta name="theme-color" content="#283593">
+
+  <!-- OGP / SNS -->
+  <link rel="canonical" href="https://airy13magellan-max.github.io/dandori/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://airy13magellan-max.github.io/dandori/">
+  <meta property="og:site_name" content="dandori by クロノスエバー">
+  <meta property="og:title" content="dandori｜ブロックを並べて、業務を自動化。">
+  <meta property="og:description" content="パズルのように並べて Claude に渡すだけ。0円・APIキー不要・登録なし。すぐ試せるひな形4つ。">
+  <meta property="og:image" content="https://airy13magellan-max.github.io/dandori/assets/ogp.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <!-- Google Fonts: Noto Sans JP (400/700) & Nunito (Display/Logo) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      /* ブランドカラー（藍・白・コーラル1色） */
+      --indigo: #283593;
+      --indigo-deep: #1b2468;
+      --indigo-dark: #151c52;
+      --indigo-tint: #eef1fb;
+      --indigo-mist: #f3f5fc;
+      --indigo-line: rgba(40, 53, 147, 0.22);
+
+      /* コーラルは「主CTA・AIで処理・ロゴの i の点」のみ */
+      --coral: #ff6f59;
+      --coral-hover: #f05b44;
+      --coral-ink: #1a1f3a;
+
+      /* LINE 公式ブランドカラー（LINEデザインガイドライン準拠） */
+      --line-green: #06C755;
+      --line-white: #FFFFFF;
+
+      /* ニュートラル */
+      --bg: #ffffff;
+      --surface: #ffffff;
+      --surface-muted: #f7f8fc;
+      --ink: #171c33;
+      --ink-sub: #40465c;
+      --ink-muted: #565d73;
+      --border: #d5daea;
+      --border-strong: #b6bfd8;
+
+      /* 5種類のブロック（ノード）色 */
+      --card-trigger: #dff1c2;
+      --card-input: #d6e4ff;
+      --card-ai: #ff6f59;
+      --card-branch: #ffd66b;
+      --card-output: #a8e6cf;
+
+      /* 形状トークン（押せる＝丸/明確枠、読むだけ＝小角丸） */
+      --r-tag: 6px;
+      --r-btn-sub: 8px;
+      --r-card: 12px;
+      --r-window: 16px;
+      --r-pill: 999px;
+
+      /* 立体感（多層ソフトシャドウで上質な奥行き） */
+      --shadow-card: 0 4px 14px rgba(23, 28, 51, 0.05), 0 1px 3px rgba(23, 28, 51, 0.04);
+      --shadow-window: 0 22px 50px rgba(27, 36, 104, 0.13), 0 4px 12px rgba(23, 28, 51, 0.06);
+      --shadow-header: 0 8px 28px rgba(23, 28, 51, 0.08), 0 1px 0 rgba(40, 53, 147, 0.10);
+      --shadow-cta: 0 8px 22px rgba(255, 111, 89, 0.36), 0 2px 6px rgba(23, 28, 51, 0.12);
+
+      /* 書体 */
+      --font-sans: "Noto Sans JP", -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+      --font-display: "Nunito", "Noto Sans JP", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 16px;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-weight: 400;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.7;
+      padding-bottom: 80px;
+    }
+
+    img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    a {
+      color: var(--indigo);
+      text-underline-offset: 4px;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+      background: var(--indigo-deep);
+      color: #ffffff;
+      padding: 12px 18px;
+      font-weight: 700;
+      z-index: 1000;
+      text-decoration: none;
+    }
+    .skip-link:focus {
+      left: 8px;
+      top: 8px;
+      border-radius: var(--r-btn-sub);
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--indigo);
+      outline-offset: 3px;
+    }
+    .section-dark :focus-visible,
+    .closing-band :focus-visible {
+      outline-color: #ffffff;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* =========================
+       ロゴ（dandori・Nunito Bold・藍・iの点だけコーラル）
+       ========================= */
+    .brand-lockup {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 9px;
+      text-decoration: none;
+      line-height: 1;
+    }
+
+    .brand-wordmark {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.5625rem;
+      letter-spacing: -0.025em;
+      color: var(--indigo);
+      display: inline-flex;
+      align-items: baseline;
+    }
+
+    .brand-i {
+      position: relative;
+      display: inline-block;
+      width: 0.28em;
+      height: 0.72em;
+      margin-left: 0.03em;
+    }
+    .brand-i::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: 0.04em;
+      transform: translateX(-50%);
+      width: 0.14em;
+      height: 0.44em;
+      background: var(--indigo);
+      border-radius: 0.07em;
+    }
+    .brand-i::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 0.02em;
+      transform: translateX(-50%);
+      width: 0.165em;
+      height: 0.165em;
+      background: var(--coral);
+      border-radius: 50%;
+    }
+
+    .brand-by {
+      font-family: var(--font-sans);
+      font-size: 0.6875rem;
+      color: var(--ink-muted);
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+
+    /* =========================
+       ヘッダー（ゆとりある高さ＋すりガラスブラー＋繊細な影）
+       ========================= */
+    .site-header {
+      background: rgba(255, 255, 255, 0.82);
+      border-top: 2px solid var(--indigo);
+      border-bottom: 1px solid rgba(40, 53, 147, 0.10);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      -webkit-backdrop-filter: blur(18px) saturate(170%);
+      backdrop-filter: blur(18px) saturate(170%);
+      box-shadow: 0 2px 12px rgba(23, 28, 51, 0.04);
+      transition: background-color 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .site-header.is-scrolled {
+      background: rgba(255, 255, 255, 0.88);
+      border-bottom-color: rgba(40, 53, 147, 0.14);
+      box-shadow: var(--shadow-header);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 62px;
+      gap: 16px;
+    }
+
+    .header-nav {
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .header-nav a {
+      font-size: 0.9375rem;
+      font-weight: 700;
+      color: var(--ink-sub);
+      text-decoration: none;
+      padding: 9px 14px;
+      border-radius: 8px;
+      transition: color 0.15s ease, background-color 0.15s ease;
+    }
+    .header-nav a:hover {
+      color: var(--indigo);
+      background: var(--indigo-tint);
+    }
+
+    .header-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 44px;
+      padding: 0 20px;
+      background: var(--indigo);
+      color: #ffffff;
+      border: 1.5px solid var(--indigo);
+      font-weight: 700;
+      font-size: 0.875rem;
+      border-radius: 10px;
+      text-decoration: none;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(40, 53, 147, 0.22);
+      transition: background-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+    }
+    .header-cta:hover {
+      background: var(--indigo-deep);
+      box-shadow: 0 6px 16px rgba(27, 36, 104, 0.30);
+      transform: translateY(-1px);
+    }
+
+    /* =========================
+       ボタン階層
+       ========================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 52px;
+      padding: 12px 26px;
+      font-family: var(--font-sans);
+      font-size: 1rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+    }
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      border-radius: var(--r-pill);
+      background: var(--coral);
+      color: var(--coral-ink);
+      box-shadow: var(--shadow-cta);
+    }
+    .btn-primary:hover {
+      background: var(--coral-hover);
+      box-shadow: 0 8px 22px rgba(240, 91, 68, 0.4);
+    }
+
+    .btn-secondary {
+      border-radius: var(--r-btn-sub);
+      background: #ffffff;
+      color: var(--indigo);
+      border-color: var(--indigo);
+      min-height: 46px;
+      padding: 10px 18px;
+      font-size: 0.9375rem;
+    }
+    .btn-secondary:hover {
+      background: var(--indigo);
+      color: #ffffff;
+    }
+
+    /* LINE 公式ガイドライン準拠ボタン（Base #06C755 / 白文字・白ロゴ / Hover 黒10% / Press 黒30%） */
+    .btn-line {
+      border-radius: 8px;
+      background-color: var(--line-green);
+      color: var(--line-white);
+      border: none;
+      box-shadow: none;
+      padding: 0 24px;
+      min-height: 52px;
+      gap: 10px;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      transition: background-image 0.12s ease;
+    }
+    .btn-line:hover {
+      background-image: linear-gradient(rgba(0, 0, 0, 0.10), rgba(0, 0, 0, 0.10));
+    }
+    .btn-line:active {
+      background-image: linear-gradient(rgba(0, 0, 0, 0.30), rgba(0, 0, 0, 0.30));
+      transform: none;
+    }
+    .btn-line-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .btn-line-icon svg {
+      width: 26px;
+      height: 26px;
+      display: block;
+    }
+    .btn-line-label {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--line-white);
+      letter-spacing: 0.03em;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    .em-underline {
+      color: var(--indigo);
+      background: linear-gradient(transparent 68%, rgba(40, 53, 147, 0.16) 68%);
+      padding: 0 2px;
+      border-radius: 2px;
+    }
+
+    /* =========================
+       ファーストビュー
+       ========================= */
+    .hero {
+      background-color: #ffffff;
+      background-image:
+        radial-gradient(ellipse 65% 55% at 86% 18%, rgba(40, 53, 147, 0.07), transparent 72%),
+        radial-gradient(rgba(40, 53, 147, 0.08) 1px, transparent 1px);
+      background-size: 100% 100%, 20px 20px;
+      padding: 16px 0 32px;
+      border-bottom: 1.5px solid var(--border);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .hero-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .hero-eyebrow {
+      margin: 0;
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+      padding: 3px 10px;
+      background: var(--indigo-tint);
+      border-left: 3px solid var(--indigo);
+      border-radius: 0 var(--r-tag) var(--r-tag) 0;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--indigo);
+    }
+
+    .hero-title {
+      margin: 0;
+      font-size: 1.625rem;
+      line-height: 1.28;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+    }
+
+    .hero-sub {
+      margin: 0;
+      font-size: 0.9375rem;
+      line-height: 1.48;
+      color: var(--ink-sub);
+    }
+
+    .hero-metrics {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 14px;
+      background: #ffffff;
+      border: 2px solid var(--indigo);
+      border-radius: var(--r-card);
+      box-shadow: var(--shadow-card);
+    }
+
+    .metric-main {
+      display: inline-flex;
+      align-items: baseline;
+      line-height: 1;
+      padding-right: 14px;
+      border-right: 1px solid var(--border);
+    }
+
+    .metric-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--indigo);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .metric-main-group {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .metric-num-row {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 2px;
+    }
+
+    .metric-num {
+      font-family: var(--font-display);
+      font-size: 3.125rem;
+      font-weight: 800;
+      color: var(--indigo);
+      letter-spacing: -0.04em;
+      line-height: 0.88;
+    }
+
+    .metric-unit {
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: var(--indigo);
+    }
+
+    .metric-proof-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .metric-proof-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+
+    .proof-check {
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      background: var(--indigo-tint);
+      color: var(--indigo);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .hero-note {
+      margin: -2px 0 0;
+      font-size: 0.75rem;
+      letter-spacing: -0.015em;
+      line-height: 1.45;
+      color: var(--ink-muted);
+    }
+
+    .hero-cta-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 2px;
+    }
+
+    .cta-micro {
+      margin: 0;
+      font-size: 0.8125rem;
+      font-weight: 700;
+      color: var(--indigo);
+      text-align: center;
+    }
+
+    .hero-visual {
+      margin: 0;
+      width: 100%;
+      border-radius: var(--r-window);
+      overflow: hidden;
+      border: 1.5px solid var(--border);
+      background: #ffffff;
+      box-shadow: var(--shadow-window);
+    }
+
+    .hero-img {
+      width: 100%;
+      height: auto;
+      object-fit: contain;
+    }
+
+    /* =========================
+       セクション共通
+       ========================= */
+    .section {
+      padding: 52px 0;
+    }
+
+    .section-mist {
+      background: var(--indigo-mist);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-dark {
+      background-color: var(--indigo-deep);
+      background-image:
+        radial-gradient(ellipse 60% 60% at 15% 0%, rgba(165, 180, 252, 0.14), transparent 70%),
+        linear-gradient(160deg, #1f2a75 0%, #161e59 100%);
+      color: #ffffff;
+      border-top: 1px solid var(--indigo-dark);
+      border-bottom: 1px solid var(--indigo-dark);
+    }
+
+    .section-head {
+      margin-bottom: 20px;
+      max-width: 44rem;
+    }
+
+    .section-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 8px;
+      font-size: 0.8125rem;
+      font-weight: 700;
+      color: var(--indigo);
+      letter-spacing: 0.04em;
+    }
+    .section-kicker-num {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      background: var(--indigo);
+      color: #ffffff;
+      border-radius: 4px;
+    }
+    .section-dark .section-kicker {
+      color: #c7d2fe;
+    }
+    .section-dark .section-kicker-num {
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 1.5rem;
+      line-height: 1.35;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .section-dark .section-title {
+      color: #ffffff;
+    }
+
+    .section-lead {
+      margin: 8px 0 0;
+      font-size: 0.9375rem;
+      color: var(--ink-sub);
+    }
+    .section-dark .section-lead {
+      color: #dce2f8;
+    }
+
+    .dads-note {
+      margin: 12px 0 0;
+      padding: 9px 12px;
+      background: rgba(40, 53, 147, 0.05);
+      border-left: 3px solid var(--indigo);
+      border-radius: 0 var(--r-tag) var(--r-tag) 0;
+      font-size: 0.8125rem;
+      line-height: 1.55;
+      color: var(--ink-sub);
+    }
+
+    /* =========================
+       01. 最優先：パズル・ノードビルダー実物体験（n8n風に組む視覚デモ）
+       ========================= */
+    .builder-shell {
+      background: #ffffff;
+      border: 2px solid var(--indigo);
+      border-radius: var(--r-window);
+      overflow: hidden;
+      box-shadow: var(--shadow-window);
+    }
+
+    /* 上部ひな形切替バー */
+    .builder-topbar {
+      background: var(--indigo-deep);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .builder-tabs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .builder-tab {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 6px 10px;
+      border-radius: var(--r-btn-sub);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.08);
+      color: #e4e9fc;
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      font-weight: 700;
+      cursor: pointer;
+      line-height: 1.25;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .builder-tab:hover {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+    }
+    .builder-tab[aria-selected="true"] {
+      background: #ffffff;
+      border-color: #ffffff;
+      color: var(--indigo-deep);
+    }
+
+    .builder-tab-num {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 0.75rem;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+    }
+    .builder-tab[aria-selected="true"] .builder-tab-num {
+      background: var(--coral);
+      color: var(--coral-ink);
+    }
+
+    /* ワークスペース本体：左＝パズルノードキャンバス / 右＝ブロック設定＆実行結果 */
+    .builder-workspace {
+      display: grid;
+      grid-template-columns: 1fr;
+    }
+
+    /* ドット方眼キャンバス */
+    .node-canvas {
+      background-color: #f8f9fe;
+      background-image: radial-gradient(rgba(40, 53, 147, 0.16) 1.2px, transparent 1.2px);
+      background-size: 18px 18px;
+      padding: 18px 16px;
+      border-bottom: 1.5px solid var(--border);
+    }
+
+    .canvas-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 12px;
+      margin-bottom: 14px;
+    }
+
+    .canvas-hint {
+      margin: 0;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--indigo);
+      background: #ffffff;
+      border: 1px solid var(--indigo-line);
+      padding: 3px 10px;
+      border-radius: 4px;
+    }
+
+    .canvas-wf-name {
+      margin: 0;
+      font-size: 0.9375rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    /* パズルのように線でつながるノード列 */
+    .node-chain {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+    }
+
+    .node-connector {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 22px;
+      position: relative;
+    }
+    .node-connector::before {
+      content: "";
+      width: 2.5px;
+      height: 100%;
+      background: var(--indigo);
+    }
+    .node-connector::after {
+      content: "";
+      position: absolute;
+      bottom: 2px;
+      width: 0;
+      height: 0;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 6px solid var(--indigo);
+    }
+
+    /* 押せるノードブロック */
+    .node-block {
+      width: 100%;
+      text-align: left;
+      background: #ffffff;
+      border: 2px solid var(--border-strong);
+      border-left-width: 7px;
+      border-radius: 10px;
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      box-shadow: 0 3px 8px rgba(23, 28, 51, 0.06);
+      position: relative;
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .node-block:hover {
+      border-color: var(--indigo);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 14px rgba(40, 53, 147, 0.12);
+    }
+    .node-block.is-selected {
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px rgba(40, 53, 147, 0.18), 0 6px 16px rgba(40, 53, 147, 0.14);
+    }
+
+    .node-block[data-kind="trigger"] { border-left-color: #9ec96a; }
+    .node-block[data-kind="input"]   { border-left-color: #6b9cff; }
+    .node-block[data-kind="ai"]      { border-left-color: var(--coral); }
+    .node-block[data-kind="branch"]  { border-left-color: #e6ad20; }
+    .node-block[data-kind="output"]  { border-left-color: #49b890; }
+
+    .node-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: var(--coral-ink);
+      border: 1px solid rgba(23, 28, 51, 0.12);
+    }
+    .node-block[data-kind="trigger"] .node-icon { background: var(--card-trigger); }
+    .node-block[data-kind="input"]   .node-icon { background: var(--card-input); }
+    .node-block[data-kind="ai"]      .node-icon { background: var(--card-ai); }
+    .node-block[data-kind="branch"]  .node-icon { background: var(--card-branch); }
+    .node-block[data-kind="output"]  .node-icon { background: var(--card-output); }
+
+    .node-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .node-kind-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 2px;
+    }
+
+    .node-step-num {
+      font-family: var(--font-display);
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: var(--indigo);
+    }
+
+    .node-kind-tag {
+      font-size: 0.6875rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--surface-muted);
+      color: var(--ink-sub);
+      border: 1px solid var(--border);
+    }
+
+    .node-app-tag {
+      font-size: 0.6875rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--indigo-tint);
+      color: var(--indigo);
+    }
+
+    .node-name {
+      display: block;
+      font-size: 0.9375rem;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+
+    .node-branch-pill {
+      display: inline-block;
+      margin-top: 3px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #6b4e00;
+      background: #fff4cc;
+      padding: 1px 7px;
+      border-radius: 4px;
+    }
+
+    /* 右インスペクター（選んだブロックの中身 ＋ 動かした時の結果プレビュー） */
+    .node-inspector {
+      padding: 18px 16px;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .inspector-switch {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      padding: 4px;
+      background: var(--indigo-mist);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .insp-tab {
+      min-height: 40px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--ink-sub);
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .insp-tab.is-active {
+      background: var(--indigo);
+      color: #ffffff;
+    }
+
+    .insp-pane {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .insp-pane[hidden] {
+      display: none;
+    }
+
+    .insp-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .insp-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--indigo);
+    }
+
+    .insp-box {
+      padding: 10px 12px;
+      background: var(--surface-muted);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.875rem;
+      color: var(--ink);
+      line-height: 1.55;
+    }
+
+    .insp-box.is-prompt {
+      font-family: var(--font-sans);
+      background: #ffffff;
+      border-color: var(--indigo-line);
+    }
+
+    .insp-export-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .export-badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: var(--r-tag);
+      background: var(--indigo-tint);
+      color: var(--indigo);
+    }
+
+    /* 動かした結果プレビュー（右ペイン内・2番目の確認） */
+    .result-preview-card {
+      background: var(--surface-muted);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.8125rem;
+      line-height: 1.55;
+    }
+
+    .result-preview-card h4 {
+      margin: 0 0 8px;
+      font-size: 0.8125rem;
+      color: var(--indigo);
+    }
+
+    .mini-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #ffffff;
+    }
+
+    .mini-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.75rem;
+      text-align: left;
+    }
+    .mini-table th {
+      background: var(--indigo-deep);
+      color: #ffffff;
+      padding: 6px 8px;
+      white-space: nowrap;
+    }
+    .mini-table td {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      color: var(--ink);
+    }
+    .mini-table td:nth-child(1),
+    .mini-table td:nth-child(2) {
+      white-space: nowrap;
+    }
+    .mini-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .urgency {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 0.6875rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .urgency-high { background: #ffe3de; color: #8c1f10; border: 1px solid #e06d5a; }
+    .urgency-mid  { background: #fff3c4; color: #664900; border: 1px solid #d4af37; }
+    .urgency-low  { background: #eef1fb; color: var(--indigo); border: 1px solid var(--indigo-line); }
+
+    .mini-list {
+      margin: 0;
+      padding-left: 16px;
+      color: var(--ink);
+    }
+    .mini-list li + li {
+      margin-top: 5px;
+    }
+
+    .builder-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      background: var(--indigo-mist);
+      border-top: 1px solid var(--border);
+    }
+
+    .builder-footer-note {
+      margin: 0;
+      font-size: 0.8125rem;
+      color: var(--ink-sub);
+    }
+    .builder-footer-note strong {
+      color: var(--indigo);
+    }
+
+    /* =========================
+       01. 作り方と約束（高さ約半分のコンパクト視覚バンド）
+       ========================= */
+    .steps-band {
+      padding: 28px 0;
+    }
+
+    .steps-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 16px;
+      margin-bottom: 16px;
+    }
+
+    .steps-top-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .steps-top-left .section-kicker {
+      margin: 0;
+    }
+
+    .steps-heading-inline {
+      margin: 0;
+      font-size: 1.1875rem;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: -0.015em;
+    }
+
+    .steps-flow {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .step-arrow {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.12);
+      color: #c7d2fe;
+      flex-shrink: 0;
+    }
+
+    .step-pill-card {
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      backdrop-filter: blur(8px);
+    }
+
+    .step-visual {
+      width: 48px;
+      height: 44px;
+      border-radius: 10px;
+      background: #ffffff;
+      color: var(--indigo-deep);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.16);
+    }
+
+    .step-text-wrap {
+      min-width: 0;
+    }
+
+    .step-head-line {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 2px;
+    }
+
+    .step-badge-num {
+      font-family: var(--font-display);
+      font-size: 0.75rem;
+      font-weight: 800;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: rgba(165, 180, 252, 0.24);
+      border: 1px solid rgba(199, 210, 254, 0.5);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .step-title {
+      margin: 0;
+      font-size: 1.0625rem;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+
+    .step-desc {
+      margin: 0;
+      font-size: 0.8125rem;
+      color: #dce2f8;
+      line-height: 1.35;
+    }
+
+    /* 3つの約束：1行スリムバー */
+    .trust-bar {
+      margin-top: 14px;
+      padding: 10px 14px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 10px;
+    }
+
+    .trust-bar-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .trust-bar-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8125rem;
+      color: #eef1fb;
+      line-height: 1.35;
+    }
+
+    .trust-bar-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: rgba(168, 230, 207, 0.18);
+      color: #a8e6cf;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .trust-bar-item strong {
+      color: #ffffff;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .trust-bar-item span.sub {
+      color: #c7d2fe;
+      font-size: 0.75rem;
+    }
+
+    /* =========================
+       03. 組めるパーツ・渡し方・18アプリ
+       ========================= */
+    .route-five {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .route-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      background: #ffffff;
+      border: 1.5px solid var(--indigo);
+      border-radius: var(--r-card);
+      box-shadow: var(--shadow-card);
+    }
+
+    .route-card.is-ai {
+      background: var(--coral);
+      border-color: var(--coral-ink);
+      color: var(--coral-ink);
+    }
+
+    .route-swatch {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 1.5px solid var(--indigo);
+      color: var(--ink);
+    }
+    .route-card.is-ai .route-swatch {
+      background: rgba(255, 255, 255, 0.42);
+      border-color: var(--coral-ink);
+      color: var(--coral-ink);
+    }
+
+    .route-card-name {
+      display: block;
+      font-size: 0.9375rem;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+    .route-card-hint {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--ink-sub);
+    }
+    .route-card.is-ai .route-card-hint {
+      color: var(--coral-ink);
+    }
+
+    .bento-two {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    .bento-tile {
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: var(--r-card);
+      padding: 20px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .bento-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1.5px solid var(--indigo-mist);
+    }
+
+    .bento-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .bento-count {
+      font-family: var(--font-display);
+      font-size: 1.375rem;
+      font-weight: 800;
+      color: var(--indigo);
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .bento-count small {
+      font-family: var(--font-sans);
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-left: 2px;
+    }
+
+    .ways-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .way-item {
+      padding: 11px 14px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--indigo);
+      border-radius: 0 8px 8px 0;
+    }
+
+    .way-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 2px;
+    }
+    .way-head strong {
+      font-size: 0.9375rem;
+      color: var(--ink);
+    }
+    .way-tag {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--indigo);
+      background: var(--indigo-tint);
+      padding: 1px 7px;
+      border-radius: 4px;
+    }
+    .way-item p {
+      margin: 0;
+      font-size: 0.8125rem;
+      color: var(--ink-sub);
+    }
+
+    .apps-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .app-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 11px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.8125rem;
+      font-weight: 700;
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(23, 28, 51, 0.04);
+    }
+
+    .app-logo {
+      width: 18px;
+      height: 18px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    /* =========================
+       04. 本格版・公式 LINE・FAQ
+       ========================= */
+    .next-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .pro-card {
+      background: #ffffff;
+      border: 2px solid var(--indigo);
+      border-top: 6px solid var(--indigo);
+      border-radius: var(--r-card);
+      padding: 22px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .pro-badge {
+      display: inline-block;
+      align-self: flex-start;
+      padding: 3px 10px;
+      background: var(--indigo);
+      color: #ffffff;
+      border-radius: var(--r-tag);
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .pro-card h3 {
+      margin: 0;
+      font-size: 1.25rem;
+      color: var(--ink);
+    }
+
+    .pro-card p {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--ink-sub);
+      line-height: 1.65;
+    }
+
+    .line-card {
+      background: #ffffff;
+      border: 1.5px solid #bfead0;
+      border-top: 6px solid var(--line-green);
+      border-radius: var(--r-card);
+      padding: 22px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .line-badge {
+      display: inline-block;
+      align-self: flex-start;
+      padding: 3px 10px;
+      background: #e6f9ee;
+      color: #046b2f;
+      border-radius: var(--r-tag);
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .line-card h3 {
+      margin: 6px 0 4px;
+      font-size: 1.25rem;
+      color: var(--ink);
+    }
+
+    .line-card p {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--ink-sub);
+    }
+
+    .line-status {
+      margin: 10px 0 0;
+      padding: 10px 12px;
+      background: var(--indigo-tint);
+      border-left: 4px solid var(--indigo);
+      border-radius: 0 6px 6px 0;
+      font-size: 0.8125rem;
+      font-weight: 700;
+      color: var(--indigo);
+      display: none;
+    }
+    .line-status.is-visible {
+      display: block;
+    }
+
+    .faq-subhead {
+      margin: 0 0 12px;
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .faq-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .faq-item {
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .faq-item[open] {
+      border-color: var(--indigo);
+    }
+
+    .faq-item summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 52px;
+      padding: 12px 16px;
+      font-size: 0.9375rem;
+      font-weight: 700;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .faq-item summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .faq-q-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .faq-q-mark {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 0.8125rem;
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      background: var(--indigo);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .faq-chevron {
+      width: 18px;
+      height: 18px;
+      color: var(--indigo);
+      flex-shrink: 0;
+      transition: transform 0.2s ease;
+    }
+    .faq-item[open] .faq-chevron {
+      transform: rotate(180deg);
+    }
+
+    .faq-body {
+      padding: 12px 16px 14px 50px;
+      font-size: 0.875rem;
+      color: var(--ink-sub);
+      border-top: 1px solid var(--border);
+      background: var(--surface-muted);
+      line-height: 1.65;
+    }
+    .faq-body p {
+      margin: 0;
+    }
+
+    /* =========================
+       クロージング CTA & フッター
+       ========================= */
+    .closing-band {
+      background-color: var(--indigo-deep);
+      background-image:
+        radial-gradient(ellipse 65% 70% at 50% 0%, rgba(165, 180, 252, 0.16), transparent 72%),
+        linear-gradient(165deg, #1f2a75 0%, #151c52 100%);
+      color: #ffffff;
+      padding: 52px 0;
+      text-align: center;
+    }
+
+    .closing-title {
+      margin: 0 0 8px;
+      font-size: 1.5rem;
+      line-height: 1.35;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .closing-sub {
+      margin: 0 auto 18px;
+      font-size: 0.9375rem;
+      color: #dce2f8;
+    }
+
+    .closing-note {
+      margin: 10px auto 0;
+      font-size: 0.75rem;
+      color: #c7d2fe;
+    }
+
+    .site-footer {
+      padding: 28px 0 36px;
+      border-top: 1px solid var(--border);
+      background: #ffffff;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .footer-legal {
+      margin: 0;
+      font-size: 0.75rem;
+      line-height: 1.65;
+      color: var(--ink-muted);
+    }
+
+    /* =========================
+       下固定バー
+       ========================= */
+    .sticky-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.88);
+      border-top: 1.5px solid rgba(40, 53, 147, 0.18);
+      box-shadow: 0 -10px 28px rgba(23, 28, 51, 0.12);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      backdrop-filter: blur(18px) saturate(160%);
+      padding: 12px 24px;
+      transform: translateY(110%);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: transform 0.22s ease, opacity 0.22s ease, visibility 0.22s ease;
+    }
+    .sticky-bar.is-visible {
+      transform: translateY(0);
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .sticky-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .sticky-legal {
+      display: none;
+      margin: 0;
+      font-size: 0.75rem;
+      line-height: 1.45;
+      color: var(--ink-muted);
+      max-width: 680px;
+    }
+
+    .sticky-cta {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 26px;
+      font-size: 0.9375rem;
+    }
+
+    /* =========================
+       レスポンシブ（PC・タブレット）
+       ========================= */
+    @media (min-width: 768px) {
+      .container {
+        padding: 0 32px;
+      }
+
+      .header-inner {
+        min-height: 72px;
+      }
+
+      .brand-wordmark {
+        font-size: 1.6875rem;
+      }
+
+      .header-nav {
+        display: flex;
+      }
+
+      .hero {
+        padding: 48px 0 56px;
+      }
+
+      .hero-grid {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr);
+        gap: 48px;
+      }
+
+      .hero-copy {
+        gap: 12px;
+      }
+
+      .hero-title {
+        font-size: 2.25rem;
+      }
+
+      .hero-sub {
+        font-size: 1.0625rem;
+      }
+
+      .hero-metrics {
+        padding: 12px 18px;
+        gap: 18px;
+        max-width: 430px;
+      }
+
+      .metric-num {
+        font-size: 4.25rem;
+      }
+
+      .metric-unit {
+        font-size: 1.25rem;
+      }
+
+      .hero-note {
+        letter-spacing: 0;
+      }
+
+      .cta-micro {
+        text-align: left;
+      }
+
+      .hero-cta-wrap .btn-block {
+        width: auto;
+        align-self: flex-start;
+        padding: 13px 34px;
+      }
+
+      .section {
+        padding: 60px 0;
+      }
+
+      .section-title {
+        font-size: 1.875rem;
+      }
+
+      .builder-tabs {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+      }
+
+      .builder-tab {
+        font-size: 0.875rem;
+      }
+
+      /* PCでは左：パズルノードキャンバス（56%）、右：選択ブロック設定＆結果（44%） */
+      .builder-workspace {
+        grid-template-columns: minmax(0, 1.22fr) minmax(0, 0.98fr);
+      }
+
+      .node-canvas {
+        padding: 22px;
+        border-bottom: none;
+        border-right: 1.5px solid var(--border);
+      }
+
+      .node-inspector {
+        padding: 22px;
+      }
+
+      .steps-band {
+        padding: 32px 0;
+      }
+
+      .steps-heading-inline {
+        font-size: 1.3125rem;
+      }
+
+      .steps-flow {
+        grid-template-columns: 1fr auto 1fr auto 1fr;
+        gap: 12px;
+      }
+
+      .step-arrow {
+        display: inline-flex;
+      }
+
+      .trust-bar {
+        padding: 11px 20px;
+      }
+
+      .trust-bar-list {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+      }
+
+      .trust-bar-item + .trust-bar-item {
+        padding-left: 16px;
+        border-left: 1px solid rgba(255, 255, 255, 0.16);
+      }
+
+      .route-five {
+        grid-template-columns: repeat(5, 1fr);
+        gap: 10px;
+      }
+
+      .route-card {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 14px;
+      }
+
+      .bento-two {
+        grid-template-columns: 5fr 7fr;
+        align-items: stretch;
+      }
+
+      .next-grid {
+        grid-template-columns: 1.15fr 0.85fr;
+        align-items: stretch;
+      }
+
+      .faq-grid {
+        grid-template-columns: repeat(2, 1fr);
+        align-items: start;
+        gap: 12px;
+      }
+
+      .closing-title {
+        font-size: 1.75rem;
+      }
+
+      .sticky-legal {
+        display: block;
+      }
+
+      .sticky-cta {
+        width: auto;
+        flex-shrink: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+      [hidden] {
+      display: none !important;
+    }
+
+    *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">本文へ移動</a>
+
+  <!-- ヘッダー -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-lockup" href="#" aria-label="dandori by クロノスエバー">
+        <span class="brand-wordmark" aria-hidden="true">dandor<span class="brand-i"></span></span>
+        <span class="brand-by">by クロノスエバー</span>
+      </a>
+      <nav class="header-nav" aria-label="ページ内メニュー">
+        <a href="#steps">作り方</a>
+        <a href="#builder">ブロックで作る</a>
+        <a href="#parts">パーツと連携</a>
+        <a href="#faq">よくある質問</a>
+      </nav>
+      <a class="header-cta js-open-dandori" href="https://claude.ai/artifact/Xdb6hpPobZcoYHyUTXGeZD" target="_blank" rel="noopener noreferrer">
+        無料で開く
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+      </a>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ファーストビュー -->
+    <section class="hero" aria-labelledby="hero-heading">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="hero-eyebrow">無料ワークフロー作成ツール「dandori（ダンドリ）」</p>
+          <h1 class="hero-title" id="hero-heading"><span class="em-underline">ブロックを並べて</span>、<br>業務を自動化。</h1>
+          <p class="hero-sub">パズルのように手順をつなぐだけ。動かす合図と、送る前の確認はあなた。</p>
+
+          <div class="hero-metrics" aria-label="特徴">
+            <div class="metric-main">
+              <div class="metric-main-group">
+                <span class="metric-label">すぐ使えるひな形</span>
+                <div class="metric-num-row">
+                  <span class="metric-num">4</span><span class="metric-unit">つ</span>
+                </div>
+              </div>
+            </div>
+            <ul class="metric-proof-list">
+              <li class="metric-proof-item">
+                <span class="proof-check" aria-hidden="true">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                </span>
+                0円・サーバー不要
+              </li>
+              <li class="metric-proof-item">
+                <span class="proof-check" aria-hidden="true">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                </span>
+                API キー不要
+              </li>
+            </ul>
+          </div>
+
+          <p class="hero-note">※ 4つはひな形です。Claude の利用料は、あなたのプランの中です。</p>
+
+          <div class="hero-cta-wrap" id="hero-cta">
+            <p class="cta-micro">登録なし・すぐ開ける</p>
+            <a class="btn btn-primary btn-block js-open-dandori" href="https://claude.ai/artifact/Xdb6hpPobZcoYHyUTXGeZD" target="_blank" rel="noopener noreferrer">
+              無料で dandori を開く
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <figure class="hero-visual">
+          <img class="hero-img" src="assets/fv-pc.jpg" width="1152" height="864" alt="4つの仕事が5色の立体ブロックのレールで順につながる図解" fetchpriority="high">
+        </figure>
+      </div>
+    </section>
+
+    <!-- 01. 作り方と約束（FV直下・高さ約半分のコンパクト視覚バンド） -->
+    <section class="section-dark steps-band" id="steps" aria-labelledby="steps-heading">
+      <div class="container">
+        <div class="steps-top">
+          <div class="steps-top-left">
+            <p class="section-kicker"><span class="section-kicker-num">01</span> 作り方と約束</p>
+            <h2 class="steps-heading-inline" id="steps-heading">並べて、渡すだけ。</h2>
+          </div>
+        </div>
+
+        <div class="steps-flow">
+          <div class="step-pill-card">
+            <div class="step-visual" aria-hidden="true">
+              <svg width="32" height="28" viewBox="0 0 32 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <line x1="16" y1="7" x2="16" y2="21" stroke="#283593" stroke-width="2"/>
+                <rect x="6" y="2" width="20" height="7" rx="2.5" fill="#dff1c2" stroke="#283593" stroke-width="1.5"/>
+                <rect x="6" y="10.5" width="20" height="7" rx="2.5" fill="#d6e4ff" stroke="#283593" stroke-width="1.5"/>
+                <rect x="6" y="19" width="20" height="7" rx="2.5" fill="#ff6f59" stroke="#1a1f3a" stroke-width="1.5"/>
+              </svg>
+            </div>
+            <div class="step-text-wrap">
+              <div class="step-head-line">
+                <span class="step-badge-num">1</span>
+                <h3 class="step-title">並べる</h3>
+              </div>
+              <p class="step-desc">5色のブロックをつなぐ</p>
+            </div>
+          </div>
+
+          <div class="step-arrow" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </div>
+
+          <div class="step-pill-card">
+            <div class="step-visual" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#283593" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="14" height="16" rx="2.5" fill="#eef1fb"/>
+                <line x1="6.5" y1="9" x2="13.5" y2="9"/>
+                <line x1="6.5" y1="13" x2="11.5" y2="13"/>
+                <path d="M16.5 11.5 20.5 7.5a1.6 1.6 0 0 1 2.2 2.2l-4 4-3 .8.8-3z" fill="#ffffff"/>
+              </svg>
+            </div>
+            <div class="step-text-wrap">
+              <div class="step-head-line">
+                <span class="step-badge-num">2</span>
+                <h3 class="step-title">書く</h3>
+              </div>
+              <p class="step-desc">指示とつなぐアプリを選ぶ</p>
+            </div>
+          </div>
+
+          <div class="step-arrow" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </div>
+
+          <div class="step-pill-card">
+            <div class="step-visual" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#283593" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="12" r="8" fill="#a8e6cf"/>
+                <polygon points="9.5 8.5 15 12 9.5 15.5 9.5 8.5" fill="#283593" stroke="none"/>
+                <circle cx="18.5" cy="17.5" r="4" fill="#ffffff" stroke="#283593" stroke-width="1.6"/>
+                <polyline points="16.8 17.5 18 18.7 20.3 16.4" stroke="#283593" stroke-width="1.8"/>
+              </svg>
+            </div>
+            <div class="step-text-wrap">
+              <div class="step-head-line">
+                <span class="step-badge-num">3</span>
+                <h3 class="step-title">渡す</h3>
+              </div>
+              <p class="step-desc">Claudeへ・送る前に確認</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="trust-bar" aria-label="dandori の約束">
+          <ul class="trust-bar-list">
+            <li class="trust-bar-item">
+              <span class="trust-bar-icon" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+              </span>
+              <span><strong>勝手に送らない</strong> <span class="sub">送信前に必ず確認</span></span>
+            </li>
+            <li class="trust-bar-item">
+              <span class="trust-bar-icon" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              </span>
+              <span><strong>ブラウザ完結</strong> <span class="sub">当社へ送信なし・ローカル保存</span></span>
+            </li>
+            <li class="trust-bar-item">
+              <span class="trust-bar-icon" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </span>
+              <span><strong>手動で動く</strong> <span class="sub">定期実行は本格版</span></span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02. 実物デモ：n8n のようにブロック（ノード）をパズル的に組む視覚体験 -->
+    <section class="section section-mist" id="builder" aria-labelledby="builder-heading">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker"><span class="section-kicker-num">02</span> 実物の組み立て画面</p>
+          <h2 class="section-title" id="builder-heading"><span class="em-underline">パズルのように</span>、手順をつなぐ。</h2>
+          <p class="section-lead">ブロックを選んで指示を書き、Claude にそのまま渡せる。</p>
+        </div>
+
+        <div class="builder-shell">
+          <!-- ひな形 4つの切替バー -->
+          <div class="builder-topbar">
+            <div class="builder-tabs" role="tablist" aria-label="4つのひな形ワークフロー">
+              <button type="button" class="builder-tab" role="tab" data-wf="mail" aria-selected="true" tabindex="0">
+                <span class="builder-tab-num">01</span> メール仕分け
+              </button>
+              <button type="button" class="builder-tab" role="tab" data-wf="minutes" aria-selected="false" tabindex="-1">
+                <span class="builder-tab-num">02</span> 議事録→タスク
+              </button>
+              <button type="button" class="builder-tab" role="tab" data-wf="sns" aria-selected="false" tabindex="-1">
+                <span class="builder-tab-num">03</span> SNS 3本作成
+              </button>
+              <button type="button" class="builder-tab" role="tab" data-wf="morning" aria-selected="false" tabindex="-1">
+                <span class="builder-tab-num">04</span> 朝のまとめ
+              </button>
+            </div>
+          </div>
+
+          <!-- 左：触れるパズル・ノードキャンバス ／ 右：選んだブロック設定＆結果 -->
+          <div class="builder-workspace">
+            <div class="node-canvas">
+              <div class="canvas-head">
+                <p class="canvas-wf-name" id="canvas-wf-name">問い合わせメールの仕分け</p>
+                <p class="canvas-hint">ブロックを押して中身を確認</p>
+              </div>
+              <div class="node-chain" id="node-chain" role="list" aria-label="ワークフローのブロック構成">
+                <!-- JSで初期描画・切替 -->
+              </div>
+            </div>
+
+            <div class="node-inspector">
+              <div class="inspector-switch" role="tablist" aria-label="右パネルの表示切替">
+                <button type="button" class="insp-tab is-active" id="insp-tab-config" aria-selected="true">選んだブロック</button>
+                <button type="button" class="insp-tab" id="insp-tab-result" aria-selected="false">動かした結果（見本）</button>
+              </div>
+
+              <!-- ペイン1：選んだブロックの設定（優先表示） -->
+              <div class="insp-pane" id="insp-pane-config">
+                <div class="insp-field">
+                  <span class="insp-label">ブロックの種類</span>
+                  <div class="insp-box" id="insp-kind">AIで処理（手順 3）</div>
+                </div>
+                <div class="insp-field">
+                  <span class="insp-label">やること（Claude への指示）</span>
+                  <div class="insp-box is-prompt" id="insp-prompt">メールを「見積・不具合・その他」に分類し、緊急度と理由を付ける。</div>
+                </div>
+                <div class="insp-field" id="insp-app-field" hidden>
+                  <span class="insp-label">つなぐアプリ</span>
+                  <div class="insp-box" id="insp-app"></div>
+                </div>
+                <div class="insp-field">
+                  <span class="insp-label">組み終わったら Claude へ渡す</span>
+                  <div class="insp-export-row">
+                    <span class="export-badge">チャットに貼る</span>
+                    <span class="export-badge">スキルにする</span>
+                    <span class="export-badge">ここで実行</span>
+                  </div>
+                </div>
+                <p class="dads-note" id="canvas-connector-note" hidden>※ アプリとつなぐには、あなたの Claude でコネクタの設定が要ります。「ここで実行」は貼ったメモから案のみ作成。</p>
+              </div>
+
+              <!-- ペイン2：このブロックを動かした結果（見本） -->
+              <div class="insp-pane" id="insp-pane-result" hidden>
+                <div id="insp-result-body"></div>
+                <p class="dads-note" style="margin-top: 0;">※ 見本は架空です。出力は貼る内容と指示で変わります。</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="builder-footer">
+            <p class="builder-footer-note"><strong>白紙から組む</strong>ことも、この<strong>4つのひな形を改造</strong>することもできます。</p>
+            <a class="btn btn-secondary js-open-dandori" href="https://claude.ai/artifact/Xdb6hpPobZcoYHyUTXGeZD" target="_blank" rel="noopener noreferrer">
+              自分でブロックを並べてみる →
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03. パーツ・渡し方・18アプリ -->
+    <section class="section" id="parts" aria-labelledby="parts-heading">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker"><span class="section-kicker-num">03</span> パーツと連携</p>
+          <h2 class="section-title" id="parts-heading"><span class="em-underline">5種類のブロック</span>で、自由に組める。</h2>
+          <p class="section-lead">手順をカードで並べたら、あとは Claude が段取りどおりに。</p>
+        </div>
+
+        <div class="route-five" role="list" aria-label="5種類のブロック">
+          <div class="route-card" role="listitem">
+            <div class="route-swatch" style="background: var(--card-trigger);" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            </div>
+            <div>
+              <span class="route-card-name">1. 起動</span>
+              <span class="route-card-hint">始める合図</span>
+            </div>
+          </div>
+
+          <div class="route-card" role="listitem">
+            <div class="route-swatch" style="background: var(--card-input);" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </div>
+            <div>
+              <span class="route-card-name">2. 受け取る</span>
+              <span class="route-card-hint">文章・アプリを読む</span>
+            </div>
+          </div>
+
+          <div class="route-card is-ai" role="listitem">
+            <div class="route-swatch" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="4"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/></svg>
+            </div>
+            <div>
+              <span class="route-card-name">3. AIで処理</span>
+              <span class="route-card-hint">分類・要約・下書き</span>
+            </div>
+          </div>
+
+          <div class="route-card" role="listitem">
+            <div class="route-swatch" style="background: var(--card-branch);" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
+            </div>
+            <div>
+              <span class="route-card-name">4. 分ける</span>
+              <span class="route-card-hint">条件で分岐</span>
+            </div>
+          </div>
+
+          <div class="route-card" role="listitem">
+            <div class="route-swatch" style="background: var(--card-output);" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </div>
+            <div>
+              <span class="route-card-name">5. 出力</span>
+              <span class="route-card-hint">表・下書きを返す</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="bento-two">
+          <div class="bento-tile">
+            <div class="bento-header">
+              <h3 class="bento-title">Claude への渡し方</h3>
+              <span class="bento-count">3<small>通り</small></span>
+            </div>
+            <div class="ways-stack">
+              <div class="way-item">
+                <div class="way-head">
+                  <strong>チャットに貼る</strong>
+                  <span class="way-tag">全プラン</span>
+                </div>
+                <p>書き出した手順をコピーして貼るだけ。</p>
+              </div>
+              <div class="way-item">
+                <div class="way-head">
+                  <strong>スキルにする</strong>
+                  <span class="way-tag">繰り返し</span>
+                </div>
+                <p><code>/スキル名</code> で何度でも実行。</p>
+              </div>
+              <div class="way-item">
+                <div class="way-head">
+                  <strong>ここで実行</strong>
+                  <span class="way-tag">その場で</span>
+                </div>
+                <p>組んだ手順をすぐ試運転。</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="bento-tile">
+            <div class="bento-header">
+              <h3 class="bento-title">ブロックに組み込めるアプリ</h3>
+              <span class="bento-count">18<small>アプリ</small></span>
+            </div>
+            <ul class="apps-list" aria-label="18のアプリ">
+              <li class="app-tag"><img class="app-logo" src="assets/icons/gmail.png" width="18" height="18" alt="" loading="lazy">Gmail</li>
+              <li class="app-tag"><img class="app-logo" src="assets/icons/google-calendar.png" width="18" height="18" alt="" loading="lazy">Google カレンダー</li>
+              <li class="app-tag"><img class="app-logo" src="assets/icons/google-drive.png" width="18" height="18" alt="" loading="lazy">Google ドライブ</li>
+              <li class="app-tag"><img class="app-logo" src="assets/icons/google-meet.png" width="18" height="18" alt="" loading="lazy">Google Meet</li>
+              <li class="app-tag"><img class="app-logo" src="assets/icons/google-docs.png" width="18" height="18" alt="" loading="lazy">Google ドキュメント</li>
+              <li class="app-tag"><img class="app-logo" src="assets/icons/google-sheets.png" width="18" height="18" alt="" loading="lazy">Google スプレッドシート</li>
+              <li class="app-tag"><img class="app-logo" src="assets/icons/microsoft365.svg" width="18" height="18" alt="" loading="lazy">Microsoft 365</li>
+              <li class="app-tag"><img class="app-logo" src="assets/icons/zoom.svg" width="18" height="18" alt="" loading="lazy">Zoom</li>
+              <li class="app-tag"><img class="app-logo" src="assets/icons/slack.png" width="18" height="18" alt="" loading="lazy">Slack</li>
+              <li class="app-tag"><img class="app-logo" src="assets/icons/discord.svg" width="18" height="18" alt="" loading="lazy">Discord</li>
+              <li class="app-tag"><img class="app-logo" src="assets/icons/line.svg" width="18" height="18" alt="" loading="lazy">LINE 公式アカウント</li>
+              <li class="app-tag"><img class="app-logo" src="assets/icons/dropbox.svg" width="18" height="18" alt="" loading="lazy">Dropbox</li>
+              <li class="app-tag"><img class="app-logo" src="assets/icons/box.svg" width="18" height="18" alt="" loading="lazy">Box</li>
+              <li class="app-tag"><img class="app-logo" src="assets/icons/notion.svg" width="18" height="18" alt="" loading="lazy">Notion</li>
+              <li class="app-tag"><img class="app-logo" src="assets/icons/trello.svg" width="18" height="18" alt="" loading="lazy">Trello</li>
+              <li class="app-tag"><img class="app-logo" src="assets/icons/asana.svg" width="18" height="18" alt="" loading="lazy">Asana</li>
+              <li class="app-tag"><img class="app-logo" src="assets/icons/hubspot.svg" width="18" height="18" alt="" loading="lazy">HubSpot</li>
+              <li class="app-tag"><img class="app-logo" src="assets/icons/canva.png" width="18" height="18" alt="" loading="lazy">Canva</li>
+            </ul>
+            <p class="dads-note">※ アプリとつなぐには、あなたの Claude でコネクタの設定が要ります。Microsoft 365 は今は読むだけ。Discord・LINE 公式アカウントは公式のコネクタが無く、別の方法でつなぎます。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04. 本格版・LINE公式アカウント・FAQ -->
+    <section class="section section-mist" id="faq" aria-labelledby="more-heading">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker"><span class="section-kicker-num">04</span> もっと使う・FAQ</p>
+          <h2 class="section-title" id="more-heading">本格版・LINE公式アカウント・よくある質問</h2>
+        </div>
+
+        <div class="next-grid">
+          <div class="pro-card">
+            <span class="pro-badge">本格版</span>
+            <h3>毎朝、決まった時間に回す</h3>
+            <p>Claude Code プラグインで、聞き取りからスキル書き出し・試運転・定期実行の案内まで。定期実行は書き込まず、下書きで止めます。</p>
+            <p class="dads-note" style="margin-top: auto;">※ 決まった時間に回すのは本格版（Claude Code、Pro 以上）です。</p>
+          </div>
+
+          <div class="line-card">
+            <div>
+              <span class="line-badge">LINE公式アカウント</span>
+              <h3>あとで見返す</h3>
+              <p>使い方と更新情報をお届け。</p>
+            </div>
+            <div>
+              <button type="button" class="btn btn-line btn-block js-open-line" aria-label="LINEで受け取る">
+                <span class="btn-line-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="#FFFFFF" xmlns="http://www.w3.org/2000/svg"><path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/></svg>
+                </span>
+                <span class="btn-line-label">受け取る</span>
+              </button>
+              <div class="line-status" id="line-status" role="status" aria-live="polite">
+                LINE公式アカウントのリンクは準備中です。
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="faq-subhead">よくある質問</h3>
+        <div class="faq-grid">
+          <details class="faq-item" open>
+            <summary>
+              <span class="faq-q-wrap">
+                <span class="faq-q-mark" aria-hidden="true">Q</span>
+                <span>無料プランでも使えますか？</span>
+              </span>
+              <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+            </summary>
+            <div class="faq-body">
+              <p>チャットに貼る使い方は全プランOK。スキルとアプリ連携はプランや設定によります。</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span class="faq-q-wrap">
+                <span class="faq-q-mark" aria-hidden="true">Q</span>
+                <span>本当に0円ですか？</span>
+              </span>
+              <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+            </summary>
+            <div class="faq-body">
+              <p>dandori は0円です。Claude の利用料はあなたのプランの中です。</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span class="faq-q-wrap">
+                <span class="faq-q-mark" aria-hidden="true">Q</span>
+                <span>勝手にメールを送りませんか？</span>
+              </span>
+              <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+            </summary>
+            <div class="faq-body">
+              <p>送信・投稿の前に確認をはさむ手順で書き出します。ひな形も下書きまでです。</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span class="faq-q-wrap">
+                <span class="faq-q-mark" aria-hidden="true">Q</span>
+                <span>なぜ無料なのですか？</span>
+              </span>
+              <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+            </summary>
+            <div class="faq-body">
+              <p>クロノスエバーを知ってもらう特典として無料で配っています。</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- クロージング CTA -->
+    <section class="closing-band" aria-labelledby="closing-heading">
+      <div class="container">
+        <h2 class="closing-title" id="closing-heading">ブロックを並べて、無料で試す。</h2>
+        <p class="closing-sub">登録なし・ブラウザですぐ開きます。</p>
+        <a class="btn btn-primary js-open-dandori" href="https://claude.ai/artifact/Xdb6hpPobZcoYHyUTXGeZD" target="_blank" rel="noopener noreferrer">
+          無料で dandori を開く
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </a>
+        <p class="closing-note">※ 4つはひな形です。Claude の利用料は、あなたのプランの中です。</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- フッター -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="brand-lockup" aria-label="dandori by クロノスエバー">
+        <span class="brand-wordmark" aria-hidden="true">dandor<span class="brand-i"></span></span>
+        <span class="brand-by">by クロノスエバー</span>
+      </div>
+      <p class="footer-legal">
+        Claude は Anthropic の商標です。dandori は Anthropic・各アプリの会社と提携・公認の関係はありません。各アプリ名・ロゴは各社の商標です。
+      </p>
+    </div>
+  </footer>
+
+  <!-- 下固定バー -->
+  <div class="sticky-bar" id="sticky-bar" role="region" aria-label="dandori を開く" aria-hidden="true">
+    <div class="sticky-inner">
+      <p class="sticky-legal">Claude は Anthropic の商標です。dandori は Anthropic・各アプリの会社と提携・公認の関係はありません。各アプリ名・ロゴは各社の商標です。</p>
+      <a class="btn btn-primary sticky-cta js-open-dandori" href="https://claude.ai/artifact/Xdb6hpPobZcoYHyUTXGeZD" target="_blank" rel="noopener noreferrer" tabindex="-1">
+        無料で dandori を開く
+      </a>
+    </div>
+  </div>
+
+  <script>
+    const DANDORI_CONFIG = {
+      entryUrl: "https://claude.ai/artifact/Xdb6hpPobZcoYHyUTXGeZD",
+      lineUrl: ""
+    };
+
+    document.querySelectorAll(".js-open-dandori").forEach((el) => {
+      el.setAttribute("href", DANDORI_CONFIG.entryUrl);
+    });
+
+    // ヘッダーのスクロール影・すりガラス質感切り替え
+    const siteHeader = document.querySelector(".site-header");
+    if (siteHeader) {
+      const onScrollHeader = () => {
+        siteHeader.classList.toggle("is-scrolled", window.scrollY > 12);
+      };
+      onScrollHeader();
+      window.addEventListener("scroll", onScrollHeader, { passive: true });
+    }
+
+    // 下固定バー制御
+    const heroCta = document.getElementById("hero-cta");
+    const closingBand = document.querySelector(".closing-band");
+    const stickyBar = document.getElementById("sticky-bar");
+    const stickyCtaLink = stickyBar ? stickyBar.querySelector(".sticky-cta") : null;
+    let heroPassed = false;
+    let closingVisible = false;
+
+    function updateStickyBar() {
+      if (!stickyBar) return;
+      const shouldShow = heroPassed && !closingVisible;
+      stickyBar.classList.toggle("is-visible", shouldShow);
+      stickyBar.setAttribute("aria-hidden", String(!shouldShow));
+      if (stickyCtaLink) stickyCtaLink.setAttribute("tabindex", shouldShow ? "0" : "-1");
+    }
+
+    if (heroCta && stickyBar && "IntersectionObserver" in window) {
+      new IntersectionObserver((entries) => {
+        const entry = entries[0];
+        heroPassed = !entry.isIntersecting && entry.boundingClientRect.bottom < 0;
+        updateStickyBar();
+      }, { threshold: 0 }).observe(heroCta);
+
+      if (closingBand) {
+        new IntersectionObserver((entries) => {
+          closingVisible = entries[0].isIntersecting;
+          updateStickyBar();
+        }, { threshold: 0, rootMargin: "0px 0px 100px 0px" }).observe(closingBand);
+      }
+    }
+
+    // LINEボタン
+    const lineStatus = document.getElementById("line-status");
+    document.querySelectorAll(".js-open-line").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (DANDORI_CONFIG.lineUrl) {
+          window.open(DANDORI_CONFIG.lineUrl, "_blank", "noopener,noreferrer");
+        } else if (lineStatus) {
+          lineStatus.classList.add("is-visible");
+        }
+      });
+    });
+
+    // =========================
+    // パズル・ノードビルダー実物デモ
+    // =========================
+    const ICONS = {
+      trigger: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="5 3 19 12 5 21 5 3"/></svg>',
+      input:   '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+      ai:      '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="4"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/></svg>',
+      branch:  '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>',
+      output:  '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>'
+    };
+
+    const KIND_LABELS = {
+      trigger: "起動",
+      input: "受け取る",
+      ai: "AIで処理",
+      branch: "分ける",
+      output: "出力"
+    };
+
+    const WORKFLOWS = {
+      mail: {
+        name: "問い合わせメールの仕分け",
+        needsConnector: false,
+        defaultIndex: 2,
+        nodes: [
+          { kind: "trigger", name: "メールが届いたら開始", prompt: "問い合わせメールをまとめて貼ったときに開始する。" },
+          { kind: "input",   name: "メール本文を読み込む", prompt: "件名・差出人・本文を1通ずつ取り出す。" },
+          { kind: "ai",      name: "種類と緊急度を判定", prompt: "「見積・不具合・その他」に分類し、緊急度（高・中・低）と理由を付ける。" },
+          { kind: "branch",  name: "緊急度「高」だけ分岐", branch: "高 → 下書き作成 ／ 中・低 → 表のみ", prompt: "緊急度が高いメールだけ返信の下書きを作る。送信はしない。" },
+          { kind: "output",  name: "一覧表＋返信案を出力", prompt: "件名・種類・緊急度・理由・返信案の表で返す。" }
+        ],
+        resultHtml: `
+          <div class="result-preview-card">
+            <h4>このブロックを動かすと返る表</h4>
+            <div class="mini-table-wrap">
+              <table class="mini-table">
+                <thead><tr><th>件名</th><th>種類</th><th>緊急度</th><th>返信案（下書き）</th></tr></thead>
+                <tbody>
+                  <tr><td><strong>ログイン不可</strong></td><td>不具合</td><td><span class="urgency urgency-high">▲ 高</span></td><td>「状況を確認中です。ブラウザと表示文言を教えてください。」</td></tr>
+                  <tr><td><strong>10名見積り</strong></td><td>見積</td><td><span class="urgency urgency-mid">● 中</span></td><td>（要点整理のみ）</td></tr>
+                  <tr><td>営業案内</td><td>その他</td><td><span class="urgency urgency-low">― 低</span></td><td>—</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>`
+      },
+      minutes: {
+        name: "議事録からタスクを作る",
+        needsConnector: false,
+        defaultIndex: 2,
+        nodes: [
+          { kind: "trigger", name: "会議のあとに開始", prompt: "会議メモや文字起こしを貼ったときに開始する。" },
+          { kind: "input",   name: "議事録メモを受け取る", prompt: "決定事項や会話のメモをそのまま読み込む。" },
+          { kind: "ai",      name: "作業・担当・期限を抽出", prompt: "「誰が・いつまでに・何をするか」を抜け漏れなく抜き出す。期限不明は「要確認」とする。" },
+          { kind: "output",  name: "やること一覧を出力", prompt: "やること・担当・期限の表で返す。" }
+        ],
+        resultHtml: `
+          <div class="result-preview-card">
+            <h4>このブロックを動かすと返る一覧</h4>
+            <div class="mini-table-wrap">
+              <table class="mini-table">
+                <thead><tr><th>やること</th><th>担当</th><th>期限</th></tr></thead>
+                <tbody>
+                  <tr><td>展示会チラシの価格表を更新</td><td>田中</td><td>金曜</td></tr>
+                  <tr><td>更新後のデザイン確認</td><td>代表</td><td>月曜午前</td></tr>
+                  <tr><td>配布用 QR 読み込みテスト</td><td>佐藤</td><td>要確認</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>`
+      },
+      sns: {
+        name: "ひとつのネタを SNS 3本に",
+        needsConnector: false,
+        defaultIndex: 2,
+        nodes: [
+          { kind: "trigger", name: "ネタメモができたら開始", prompt: "気づきやメモを1つ貼ったときに開始する。" },
+          { kind: "input",   name: "ネタ1つを受け取る", prompt: "箇条書きや音声メモの文章をそのまま読み込む。" },
+          { kind: "ai",      name: "3媒体向けに書き分け", prompt: "短文SNS・ビジネスSNS・記事導入の3パターンに文字数と口調を合わせて下書きを作る。" },
+          { kind: "output",  name: "下書き3本を出力", prompt: "そのまま直して使える下書き3本を返す。投稿はしない。" }
+        ],
+        resultHtml: `
+          <div class="result-preview-card">
+            <h4>このブロックを動かすと返る下書き 3本</h4>
+            <ul class="mini-list">
+              <li><strong>短文 SNS</strong>：朝の問い合わせ、「急ぎだけ返信案」に絞ったら判断が軽くなった。</li>
+              <li><strong>ビジネス SNS</strong>：小規模チームの自動化は「送信」より「仕分けと下書き」から。</li>
+              <li><strong>記事の導入</strong>：毎朝のメール仕分けだけ任せて、確認は自分が握る手順を整理。</li>
+            </ul>
+          </div>`
+      },
+      morning: {
+        name: "朝の予定とメールのまとめを Slack へ",
+        needsConnector: true,
+        defaultIndex: 1,
+        nodes: [
+          { kind: "trigger", name: "朝の始業前に開始", prompt: "始業前に開いて実行（毎朝の自動実行は本格版）。" },
+          { kind: "input",   name: "予定と新着メールを読む", app: "Google カレンダー / Gmail", prompt: "今日の予定と未読メールを取得して読み込む。" },
+          { kind: "ai",      name: "重要順に朝の要約を作成", prompt: "今日の予定と本日中に返すべきメールを3行でまとめる。" },
+          { kind: "output",  name: "Slack 投稿案を出力", app: "Slack", prompt: "投稿前に内容を確認し、OK なら Slack へ送る。" }
+        ],
+        resultHtml: `
+          <div class="result-preview-card">
+            <h4>このブロックを動かすと返る朝のまとめ</h4>
+            <ul class="mini-list">
+              <li><strong>今日の予定（2件）</strong>：10:00 A社 定例 ／ 15:00 見積り確認</li>
+              <li><strong>要確認メール（1件）</strong>：B社 納品日程の調整（本日返信候補）</li>
+              <li><strong>確認</strong>：問題なければ Slack へ投稿してください。</li>
+            </ul>
+          </div>`
+      }
+    };
+
+    const wfTabs = Array.from(document.querySelectorAll(".builder-tab"));
+    const nodeChainEl = document.getElementById("node-chain");
+    const canvasWfNameEl = document.getElementById("canvas-wf-name");
+    const inspKindEl = document.getElementById("insp-kind");
+    const inspPromptEl = document.getElementById("insp-prompt");
+    const inspAppFieldEl = document.getElementById("insp-app-field");
+    const inspAppEl = document.getElementById("insp-app");
+    const connectorNoteEl = document.getElementById("canvas-connector-note");
+    const inspResultBodyEl = document.getElementById("insp-result-body");
+
+    const inspTabConfig = document.getElementById("insp-tab-config");
+    const inspTabResult = document.getElementById("insp-tab-result");
+    const inspPaneConfig = document.getElementById("insp-pane-config");
+    const inspPaneResult = document.getElementById("insp-pane-result");
+
+    let currentWfKey = "mail";
+    let currentNodeIdx = 2;
+
+    function switchInspector(mode) {
+      const isConfig = mode === "config";
+      inspTabConfig.classList.toggle("is-active", isConfig);
+      inspTabResult.classList.toggle("is-active", !isConfig);
+      inspTabConfig.setAttribute("aria-selected", String(isConfig));
+      inspTabResult.setAttribute("aria-selected", String(!isConfig));
+      inspPaneConfig.hidden = !isConfig;
+      inspPaneResult.hidden = isConfig;
+    }
+
+    inspTabConfig.addEventListener("click", () => switchInspector("config"));
+    inspTabResult.addEventListener("click", () => switchInspector("result"));
+
+    function selectNode(idx) {
+      const wf = WORKFLOWS[currentWfKey];
+      currentNodeIdx = idx;
+      const node = wf.nodes[idx];
+
+      nodeChainEl.querySelectorAll(".node-block").forEach((el, i) => {
+        el.classList.toggle("is-selected", i === idx);
+        el.setAttribute("aria-pressed", String(i === idx));
+      });
+
+      inspKindEl.textContent = `${KIND_LABELS[node.kind]}（手順 ${idx + 1}）`;
+      inspPromptEl.textContent = node.prompt;
+
+      if (node.app) {
+        inspAppEl.textContent = node.app;
+        inspAppFieldEl.hidden = false;
+      } else {
+        inspAppEl.textContent = "";
+        inspAppFieldEl.hidden = true;
+      }
+
+      switchInspector("config");
+    }
+
+    function renderWorkflow(key) {
+      currentWfKey = key;
+      const wf = WORKFLOWS[key];
+      canvasWfNameEl.textContent = wf.name;
+      connectorNoteEl.hidden = !wf.needsConnector;
+      inspResultBodyEl.innerHTML = wf.resultHtml;
+
+      wfTabs.forEach((t) => {
+        const active = t.getAttribute("data-wf") === key;
+        t.setAttribute("aria-selected", String(active));
+        t.setAttribute("tabindex", active ? "0" : "-1");
+      });
+
+      nodeChainEl.innerHTML = wf.nodes.map((node, i) => {
+        const connector = i > 0 ? '<div class="node-connector" aria-hidden="true"></div>' : "";
+        const appBadge = node.app ? `<span class="node-app-tag">${node.app}</span>` : "";
+        const branchPill = node.branch ? `<span class="node-branch-pill">⑂ ${node.branch}</span>` : "";
+        return `
+          ${connector}
+          <button type="button" class="node-block" role="listitem" data-kind="${node.kind}" data-idx="${i}" aria-pressed="false">
+            <span class="node-icon" aria-hidden="true">${ICONS[node.kind]}</span>
+            <span class="node-meta">
+              <span class="node-kind-row">
+                <span class="node-step-num">手順 ${i + 1}</span>
+                <span class="node-kind-tag">${KIND_LABELS[node.kind]}</span>
+                ${appBadge}
+              </span>
+              <span class="node-name">${node.name}</span>
+              ${branchPill}
+            </span>
+          </button>
+        `;
+      }).join("");
+
+      nodeChainEl.querySelectorAll(".node-block").forEach((btn) => {
+        btn.addEventListener("click", () => selectNode(Number(btn.getAttribute("data-idx"))));
+      });
+
+      selectNode(wf.defaultIndex);
+    }
+
+    wfTabs.forEach((tab, index) => {
+      tab.addEventListener("click", () => renderWorkflow(tab.getAttribute("data-wf")));
+      tab.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight") {
+          e.preventDefault();
+          const next = wfTabs[(index + 1) % wfTabs.length];
+          renderWorkflow(next.getAttribute("data-wf"));
+          next.focus();
+        } else if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          const prev = wfTabs[(index - 1 + wfTabs.length) % wfTabs.length];
+          renderWorkflow(prev.getAttribute("data-wf"));
+          prev.focus();
+        }
+      });
+    });
+
+    // 初期表示
+    renderWorkflow("mail");
+  </script>
+</body>
+</html>
