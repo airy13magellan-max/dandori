@@ -555,9 +555,14 @@ a {
   transform: translateY(-1px);
 }
 .palette-app-tile img {
-  width: 26px;
-  height: 26px;
+  width: 32px;
+  height: 32px;
   object-fit: contain;
+}
+[data-theme="dark"] .palette-app-tile img {
+  background: rgba(255, 255, 255, 0.92);
+  padding: 4px;
+  border-radius: 8px;
 }
 .palette-app-label {
   font-size: 11px;
@@ -711,30 +716,30 @@ a {
 }
 
 /* =========================
-   n8n 風ノード（正方形アイコンタイル＋下部ラベル）
+   直接アイコン配置ノード（番号なし・二重枠なし・アプリアイコン／作業アイコンそのもの）
    ========================= */
 .flow-node-wrap {
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: 148px;
+  width: 136px;
   flex-shrink: 0;
   position: relative;
 }
 
 .flow-node-tile {
   position: relative;
-  width: 92px;
-  height: 92px;
-  border-radius: var(--r-node);
-  border: 2px solid var(--border);
-  background: var(--surface);
-  box-shadow: var(--shadow-node);
+  width: 72px;
+  height: 72px;
+  border-radius: 20px;
+  border: 2px solid transparent;
+  background: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+  padding: 0;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
 }
 
 .flow-node-tile[data-kind="trigger"] { --node-accent: var(--kind-trigger); }
@@ -743,47 +748,90 @@ a {
 .flow-node-tile[data-kind="branch"]  { --node-accent: var(--kind-branch); }
 .flow-node-tile[data-kind="output"]  { --node-accent: var(--kind-output); }
 
-/* 開始ノードは n8n 風に左側が大きく丸い D 字シルエット */
-.flow-node-tile[data-kind="trigger"] {
-  border-radius: 38px 18px 18px 38px;
+/* 作業アイコンそのもの（色付きアイコン造形を直接配置） */
+.flow-node-tile.is-op-node {
+  width: 68px;
+  height: 68px;
+  background: var(--node-accent);
+  color: var(--kind-icon-ink);
+  border-radius: 20px;
+  box-shadow: 0 6px 16px rgba(23, 28, 51, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.flow-node-tile.is-op-node[data-kind="trigger"] {
+  border-radius: 34px 18px 18px 34px;
+}
+.flow-node-tile.is-op-node svg {
+  width: 30px;
+  height: 30px;
+}
+
+/* アプリアイコンそのもの（二重枠なし・本物アイコンをそのまま大きく配置） */
+.flow-node-tile.is-app-node {
+  width: 72px;
+  height: 72px;
+  background: transparent;
+  border-radius: 18px;
+}
+.flow-node-tile.is-app-node .node-app-direct-img {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 12px rgba(23, 28, 51, 0.15));
+  transition: transform 0.14s ease;
+}
+
+/* ダークモードでは Notion 等の黒系アイコンも鮮明に見えるソフトプレートを敷く */
+[data-theme="dark"] .flow-node-tile.is-app-node {
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+}
+[data-theme="dark"] .flow-node-tile.is-app-node .node-app-direct-img {
+  width: 48px;
+  height: 48px;
+  filter: none;
 }
 
 .flow-node-tile:hover {
-  transform: translateY(-3px);
-  border-color: var(--indigo);
-  box-shadow: var(--shadow-node-hover);
+  transform: translateY(-4px) scale(1.05);
+}
+.flow-node-tile.is-op-node:hover {
+  box-shadow: 0 10px 24px rgba(23, 28, 51, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
 .flow-node-tile.is-selected {
-  border-color: var(--indigo);
-  box-shadow: 0 0 0 4px rgba(40, 53, 147, 0.2), var(--shadow-node-hover);
+  outline: 3px solid var(--indigo);
+  outline-offset: 5px;
 }
-[data-theme="dark"] .flow-node-tile.is-selected {
-  box-shadow: 0 0 0 4px rgba(165, 180, 252, 0.28), var(--shadow-node-hover);
+.flow-node-tile.is-app-node.is-selected {
+  background: var(--indigo-soft);
+}
+[data-theme="dark"] .flow-node-tile.is-app-node.is-selected {
+  background: rgba(255, 255, 255, 0.96);
 }
 
 .flow-node-tile.is-dragging {
   opacity: 0.4;
 }
 .flow-node-tile.is-drop-target {
-  border-style: dashed;
-  border-color: var(--coral);
-  transform: scale(1.05);
+  outline: 3px dashed var(--coral);
+  outline-offset: 5px;
+  transform: scale(1.06);
 }
 
-/* 試運転アニメーション（n8n 風の実行中＆完了チェック） */
+/* 試運転アニメーション（実行中＆完了チェック） */
 .flow-node-tile.is-running {
-  border-color: var(--coral);
-  box-shadow: 0 0 0 5px rgba(255, 111, 89, 0.3);
+  outline: 3px solid var(--coral);
+  outline-offset: 5px;
 }
 .flow-node-tile.is-executed {
-  border-color: var(--ok);
+  outline: 2.5px solid var(--ok);
+  outline-offset: 4px;
 }
 
 .node-exec-check {
   position: absolute;
-  right: -8px;
-  top: -8px;
+  right: -7px;
+  top: -7px;
   width: 24px;
   height: 24px;
   border-radius: 50%;
@@ -800,98 +848,25 @@ a {
   color: #10131f;
 }
 
-/* ノード左上の番号バッジ */
-.node-num-badge {
-  position: absolute;
-  left: -8px;
-  top: -8px;
-  min-width: 24px;
-  height: 24px;
-  padding: 0 6px;
-  border-radius: var(--r-pill);
-  background: var(--indigo);
-  color: #ffffff;
-  font-size: 11px;
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: var(--shadow-sm);
-}
-[data-theme="dark"] .node-num-badge {
-  color: #10131f;
-}
-
-/* 中央のメインアイコン（アプリアイコン優先、なければ操作アイコン） */
-.node-main-glyph {
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
-  background: var(--node-accent);
-  color: var(--kind-icon-ink);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.node-main-glyph.is-app {
-  background: var(--surface-subtle);
-  border: 1px solid var(--border);
-}
-.node-main-glyph img {
-  width: 34px;
-  height: 34px;
-  object-fit: contain;
-}
-
-/* アプリ連携ノード右下の操作ミニバッジ */
+/* アプリ連携ノード右下の操作ミニバッジ（読む / 書く を小さく明示） */
 .node-kind-mini {
   position: absolute;
-  right: -6px;
-  bottom: -6px;
-  width: 28px;
-  height: 28px;
+  right: -4px;
+  bottom: -4px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background: var(--node-accent);
   color: var(--kind-icon-ink);
-  border: 2px solid var(--surface);
+  border: 2px solid var(--canvas-bg);
   display: flex;
   align-items: center;
   justify-content: center;
   box-shadow: var(--shadow-sm);
 }
 .node-kind-mini svg {
-  width: 14px;
-  height: 14px;
-}
-
-/* ノード左右（縦時は上下）の接続ポート点 */
-.node-port {
-  position: absolute;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--surface);
-  border: 2px solid var(--connector);
-}
-.flow-board[data-layout="horizontal"] .node-port-in {
-  left: -6px;
-  top: 50%;
-  transform: translateY(-50%);
-}
-.flow-board[data-layout="horizontal"] .node-port-out {
-  right: -6px;
-  top: 50%;
-  transform: translateY(-50%);
-}
-.flow-board[data-layout="vertical"] .node-port-in {
-  top: -6px;
-  left: 50%;
-  transform: translateX(-50%);
-}
-.flow-board[data-layout="vertical"] .node-port-out {
-  bottom: -6px;
-  left: 50%;
-  transform: translateX(-50%);
+  width: 13px;
+  height: 13px;
 }
 
 /* ノード下の短いタイトル＋種類ラベル */
@@ -913,7 +888,7 @@ a {
 }
 .node-sub {
   display: inline-block;
-  margin-top: 3px;
+  margin-top: 2px;
   font-size: 11px;
   font-weight: 700;
   color: var(--ink-muted);
@@ -929,10 +904,14 @@ a {
 .branch-tag {
   font-size: 11px;
   font-weight: 700;
-  padding: 1px 7px;
+  padding: 2px 7px;
   border-radius: var(--r-pill);
   background: var(--indigo-soft);
   color: var(--indigo);
+  max-width: 128px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .branch-tag.is-invalid {
   background: var(--danger-bg);
@@ -952,13 +931,13 @@ a {
 
 .flow-board[data-layout="horizontal"] .flow-arrow {
   width: 72px;
-  height: 92px;
-  margin-top: -42px; /* アイコンタイル中心に揃える */
+  height: 72px;
+  margin-top: -42px; /* アイコン中心に揃える */
 }
 
 .flow-board[data-layout="vertical"] .flow-arrow {
-  width: 92px;
-  height: 58px;
+  width: 72px;
+  height: 54px;
 }
 
 .arrow-svg {
@@ -968,13 +947,13 @@ a {
 
 .arrow-plus-btn {
   position: absolute;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   border: 1.5px solid var(--border);
   background: var(--surface);
   color: var(--ink-muted);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   line-height: 1;
   display: flex;
@@ -989,33 +968,32 @@ a {
   background: var(--indigo);
   color: #ffffff;
   border-color: var(--indigo);
-  transform: scale(1.14);
+  transform: scale(1.15);
 }
 [data-theme="dark"] .arrow-plus-btn:hover {
   color: #10131f;
 }
 
-/* 末尾の「＋ ブロックを足す」プレースホルダー（n8n 風点線ノード） */
+/* 末尾の「＋ ブロックを足す」プレースホルダー */
 .flow-end-add-wrap {
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: 112px;
+  width: 96px;
   flex-shrink: 0;
 }
 
 .flow-end-add-btn {
-  width: 76px;
-  height: 76px;
-  border-radius: var(--r-node);
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
   border: 2px dashed var(--field-border);
-  background: var(--surface);
+  background: transparent;
   color: var(--indigo);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
   cursor: pointer;
   transition: all 0.14s ease;
 }
@@ -1023,7 +1001,7 @@ a {
   border-style: solid;
   border-color: var(--indigo);
   background: var(--indigo-soft);
-  transform: scale(1.04);
+  transform: scale(1.05);
 }
 .flow-end-add-plus {
   font-size: 26px;
@@ -1144,6 +1122,13 @@ a {
   width: 24px;
   height: 24px;
   object-fit: contain;
+}
+[data-theme="dark"] .drawer-node-badge img,
+[data-theme="dark"] .app-current-info img,
+[data-theme="dark"] .picker-tile img {
+  background: rgba(255, 255, 255, 0.92);
+  padding: 3px;
+  border-radius: 6px;
 }
 
 .drawer-kicker {

@@ -456,16 +456,16 @@
     const total = wf.steps.length;
 
     wf.steps.forEach((step, idx) => {
-      const num = idx + 1;
       const isSelected = selectedStepId === step.id;
       const kindMeta = EX.KIND_INFO[step.kind] || EX.KIND_INFO.ai;
       const appIcon = step.app ? getAppIconSrc(step.app) : "";
       const execState = execStates[step.id] || "";
+      const isApp = Boolean(appIcon);
 
-      const glyphHtml = appIcon
-        ? `<span class="node-main-glyph is-app"><img src="${appIcon}" alt=""></span>
+      const glyphHtml = isApp
+        ? `<img class="node-app-direct-img" src="${appIcon}" alt="">
            <span class="node-kind-mini" aria-hidden="true">${KIND_ICONS[step.kind] || KIND_ICONS.ai}</span>`
-        : `<span class="node-main-glyph" aria-hidden="true">${KIND_ICONS[step.kind] || KIND_ICONS.ai}</span>`;
+        : KIND_ICONS[step.kind] || KIND_ICONS.ai;
 
       let branchHtml = "";
       if (step.kind === "branch") {
@@ -474,16 +474,18 @@
           branchHtml =
             `<div class="node-branch-tags">` +
             targets
-              .map(
-                (t) =>
-                  `<span class="branch-tag ${t.valid ? "" : "is-invalid"}">→ ${t.num}${t.valid ? "" : "!"}</span>`
-              )
+              .map((t) => {
+                const targetStep = wf.steps[t.num - 1];
+                const label = targetStep ? targetStep.name || EX.KIND_INFO[targetStep.kind].label : "見つかりません";
+                return `<span class="branch-tag ${t.valid ? "" : "is-invalid"}">→ ${escapeHtml(label)}</span>`;
+              })
               .join("") +
             `</div>`;
         }
       }
 
       const stateClass =
+        (isApp ? " is-app-node" : " is-op-node") +
         (isSelected ? " is-selected" : "") +
         (execState === "running" ? " is-running" : "") +
         (execState === "done" ? " is-executed" : "");
@@ -498,11 +500,8 @@
             data-action="select-node"
             draggable="true"
             aria-pressed="${isSelected ? "true" : "false"}"
-            aria-label="手順${num} ${escapeHtml(step.name || kindMeta.label)} の詳細を開く"
+            aria-label="${escapeHtml(step.name || kindMeta.label)} の詳細を開く"
           >
-            ${idx > 0 ? '<span class="node-port node-port-in" aria-hidden="true"></span>' : ""}
-            <span class="node-port node-port-out" aria-hidden="true"></span>
-            <span class="node-num-badge">${num}</span>
             ${execState === "done" ? '<span class="node-exec-check" aria-hidden="true">✓</span>' : ""}
             ${glyphHtml}
           </button>
@@ -523,14 +522,14 @@
             class="arrow-plus-btn"
             data-action="open-insert"
             data-index="${idx + 1}"
-            title="手順${num}のあとにブロックを挿入"
-            aria-label="手順${num}のあとにブロックを挿入"
+            title="ここにブロックを挿入"
+            aria-label="ここにブロックを挿入"
           >＋</button>
         </div>
       `);
     });
 
-    // 末尾の点線「＋」ブロック（n8n 風）
+    // 末尾の点線「＋」ブロック
     parts.push(`
       <div class="flow-end-add-wrap">
         <button type="button" class="flow-end-add-btn" data-action="open-insert" data-index="${total}" aria-label="末尾にブロックを追加">
@@ -555,14 +554,13 @@
     }
 
     const step = wf.steps[stepIdx];
-    const num = stepIdx + 1;
     const total = wf.steps.length;
     const kindMeta = EX.KIND_INFO[step.kind] || EX.KIND_INFO.ai;
     const appInfo = step.app ? CATALOG.apps.find((a) => a.name === step.app) : null;
     const appIcon = step.app ? getAppIconSrc(step.app) : "";
 
     els.inspectorDrawer.hidden = false;
-    els.inspectorKicker.textContent = `手順 ${num} / ${total}・${kindMeta.label}`;
+    els.inspectorKicker.textContent = step.app ? `${step.app}・${kindMeta.label}` : kindMeta.label;
     els.inspectorHeading.textContent = step.name || kindMeta.defaultName;
     els.inspectorBadge.style.background = appIcon ? "var(--surface-subtle)" : `var(--kind-${step.kind})`;
     els.inspectorBadge.innerHTML = appIcon ? `<img src="${appIcon}" alt="">` : KIND_ICONS[step.kind] || KIND_ICONS.ai;
@@ -623,7 +621,7 @@
       `;
     }
 
-    // 2. ワンタップ詳細プリセット（非エンジニアでも選ぶだけで組める！）
+    // 2. ワンタップ詳細プリセット
     const presets = KIND_PRESETS[step.kind] || [];
     let presetHtml = "";
     if (!step.app && presets.length > 0) {
@@ -645,15 +643,15 @@
       `;
     }
 
-    // 3. 「分ける」なら行き先ブロックをチップで選択
+    // 3. 「分ける」なら行き先ブロックを名前チップで選択（裏の書き出しには手順番号を自動挿入）
     let branchPickHtml = "";
     if (step.kind === "branch") {
       const chips = wf.steps
         .map((s, i) =>
           i !== stepIdx
-            ? `<button type="button" class="preset-chip" data-insp="add-branch-ref" data-ref="手順${i + 1}">→ ${
-                i + 1
-              }. ${escapeHtml(s.name || "無題")}</button>`
+            ? `<button type="button" class="preset-chip" data-insp="add-branch-ref" data-ref="手順${i + 1}">→ ${escapeHtml(
+                s.name || EX.KIND_INFO[s.kind].label
+              )}</button>`
             : ""
         )
         .join("");
@@ -947,7 +945,7 @@
         }
         return `
           <li class="trace-item">
-            <strong>${num}. ${escapeHtml(s.name)}（${kindMeta.label}${s.app ? "・" + escapeHtml(s.app) : ""}）</strong>
+            <strong>${escapeHtml(s.name)}（${kindMeta.label}${s.app ? "・" + escapeHtml(s.app) : ""}）</strong>
             <p class="trace-note">${escapeHtml(s.prompt)}</p>
             ${badge}
           </li>
