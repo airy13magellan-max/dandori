@@ -68,8 +68,30 @@
   const SLIDES = [
     { id: "flow", kicker: "1 / 4", title: "ブロックを矢印でつなぐだけ。", sub: "左パレットや ＋ から追加" },
     { id: "kinds", kicker: "2 / 4", title: "操作は5アイコン。", sub: "タップして役割を確認" },
-    { id: "apps", kicker: "3 / 4", title: "18アプリも1タップ追加。", sub: "ブロックを押すと詳細を選べる" },
+    { id: "apps", kicker: "3 / 4", title: `${CATALOG.apps.length}アプリ（SNS 含む）も1タップ追加。`, sub: "ブロックを押すと詳細を選べる" },
     { id: "handover", kicker: "4 / 4", title: "試運転して Claude へ。", sub: "チャット／スキル／試運転", showTryBtn: true },
+  ];
+
+  const APP_SEARCH_ALIASES = {
+    X: "twitter ツイッター エックス ポスト sns",
+    Instagram: "インスタ インスタグラム ig sns",
+    Threads: "スレッズ meta sns",
+    YouTube: "ユーチューブ 動画 チャンネル sns",
+    TikTok: "ティックトック ショート動画 sns",
+    Facebook: "フェイスブック fb meta sns",
+    note: "ノート 記事 ブログ 下書き sns",
+    LINE公式アカウント: "ライン line 公式 sns",
+    Gmail: "メール グーグル",
+    Slack: "スラック チャット",
+    Discord: "ディスコード チャット",
+  };
+
+  const PALETTE_CAT_FILTERS = [
+    { id: "all", label: "すべて" },
+    { id: "SNS", label: "SNS" },
+    { id: "Google", label: "Google" },
+    { id: "メール・会議・チャット", label: "チャット" },
+    { id: "other", label: "ほか" },
   ];
 
   const BLANK_STEPS = [
@@ -146,6 +168,7 @@
   let selectedStepId = null; // 初期は閉じてフロー全体を一望させる
   let exportOpen = false;
   let pickerContext = { mode: "insert", insertIndex: null, stepId: null };
+  let paletteCategory = "all";
   let newModalChoice = "blank";
   let slideIndex = 0;
   let guideSelectedKind = "ai";
@@ -173,6 +196,7 @@
     paletteAppsPane: document.getElementById("palette-apps-pane"),
     paletteOpsGrid: document.getElementById("palette-ops-grid"),
     paletteAppSearch: document.getElementById("palette-app-search"),
+    paletteCatChips: document.getElementById("palette-cat-chips"),
     paletteAppsGrid: document.getElementById("palette-apps-grid"),
     btnClosePalette: document.getElementById("btn-close-palette"),
     templateChips: document.getElementById("template-chips"),
@@ -355,25 +379,73 @@
       .join("");
   }
 
+  function matchesAppQuery(app, q) {
+    if (!q) return true;
+    const alias = APP_SEARCH_ALIASES[app.name] || "";
+    return (
+      app.name.toLowerCase().includes(q) ||
+      app.category.toLowerCase().includes(q) ||
+      alias.toLowerCase().includes(q)
+    );
+  }
+
+  function matchesPaletteCategory(app, catId) {
+    if (!catId || catId === "all") return true;
+    if (catId === "other") {
+      return !["SNS", "Google", "メール・会議・チャット"].includes(app.category);
+    }
+    return app.category === catId;
+  }
+
+  function renderPaletteCatChips() {
+    if (!els.paletteCatChips) return;
+    els.paletteCatChips.innerHTML = PALETTE_CAT_FILTERS.map(
+      (c) => `
+      <button type="button" class="palette-cat-chip" data-palette-cat="${escapeHtml(c.id)}" aria-pressed="${
+        paletteCategory === c.id ? "true" : "false"
+      }">${escapeHtml(c.label)}</button>
+    `
+    ).join("");
+  }
+
   function renderPaletteApps(query) {
     const q = String(query || "").trim().toLowerCase();
     const list = CATALOG.apps.filter(
-      (a) => !q || a.name.toLowerCase().includes(q) || a.category.toLowerCase().includes(q)
+      (a) => matchesAppQuery(a, q) && (q ? true : matchesPaletteCategory(a, paletteCategory))
     );
     if (list.length === 0) {
       els.paletteAppsGrid.innerHTML = `<p class="muted-note" style="grid-column: 1 / -1;">該当なし</p>`;
       return;
     }
-    els.paletteAppsGrid.innerHTML = list
+
+    const groups = [];
+    const seen = new Map();
+    for (const app of list) {
+      if (!seen.has(app.category)) {
+        const g = { category: app.category, items: [] };
+        seen.set(app.category, g);
+        groups.push(g);
+      }
+      seen.get(app.category).items.push(app);
+    }
+
+    const showHeadings = groups.length > 1;
+    els.paletteAppsGrid.innerHTML = groups
       .map(
-        (a) => `
-        <button type="button" class="palette-app-tile" draggable="true" data-palette-app="${escapeHtml(a.name)}" title="${escapeHtml(
-          a.name
-        )} を追加">
-          <img src="${getAppIconSrc(a.name)}" alt="">
-          <span class="palette-app-label">${escapeHtml(a.name)}</span>
-        </button>
-      `
+        (g) =>
+          (showHeadings ? `<p class="palette-group-title">${escapeHtml(g.category)}</p>` : "") +
+          g.items
+            .map(
+              (a) => `
+            <button type="button" class="palette-app-tile" draggable="true" data-palette-app="${escapeHtml(a.name)}" title="${escapeHtml(
+                a.name
+              )} を追加">
+              <img src="${getAppIconSrc(a.name)}" alt="">
+              <span class="palette-app-label">${escapeHtml(a.name)}</span>
+            </button>
+          `
+            )
+            .join("")
       )
       .join("");
   }
@@ -594,7 +666,11 @@
             <button type="button" class="mode-btn ${appInfo && appInfo.readOnly ? "btn-muted-state" : ""}" data-insp="app-mode" data-mode="${
         appInfo && appInfo.readOnly ? "readonly-warn" : "write"
       }" aria-pressed="${!isRead ? "true" : "false"}">${
-        appInfo && appInfo.readOnly ? "読む専用" : "⬆ 書く（確認あり）"
+        appInfo && appInfo.readOnly
+          ? "読む専用"
+          : appInfo && appInfo.draftOnly
+          ? "⬆ 下書き作成（公開なし）"
+          : "⬆ 書く（確認あり）"
       }</button>
           </div>
         </div>
@@ -686,7 +762,7 @@
       ${
         !step.app
           ? `<div class="field">
-              <button type="button" class="btn" style="width: 100%;" data-insp="change-app">＋ このブロックにアプリをつなぐ（18種類）</button>
+              <button type="button" class="btn" style="width: 100%;" data-insp="change-app">＋ このブロックにアプリをつなぐ（${CATALOG.apps.length}種類）</button>
              </div>`
           : ""
       }
@@ -805,7 +881,9 @@
   function renderPickerModal(query) {
     const q = String(query || "").trim().toLowerCase();
     const isAppOnly = pickerContext.mode === "change-app";
-    els.modalPickerTitle.textContent = isAppOnly ? "つなぐアプリを選ぶ（18種類）" : "ブロックを追加";
+    els.modalPickerTitle.textContent = isAppOnly
+      ? `つなぐアプリを選ぶ（${CATALOG.apps.length}種類）`
+      : "ブロックを追加";
 
     let opsHtml = "";
     if (!isAppOnly) {
@@ -833,29 +911,44 @@
       }
     }
 
-    const apps = CATALOG.apps.filter(
-      (a) => !q || a.name.toLowerCase().includes(q) || a.category.toLowerCase().includes(q)
-    );
-    const appsHtml =
-      apps.length > 0
-        ? `
+    const apps = CATALOG.apps.filter((a) => matchesAppQuery(a, q));
+    let appsHtml = "";
+    if (apps.length > 0) {
+      const groups = [];
+      const seen = new Map();
+      for (const app of apps) {
+        if (!seen.has(app.category)) {
+          const g = { category: app.category, items: [] };
+          seen.set(app.category, g);
+          groups.push(g);
+        }
+        seen.get(app.category).items.push(app);
+      }
+      appsHtml = `
         <div class="picker-section">
-          <h3 class="picker-section-title">アプリとつなぐ（18種類）</h3>
-          <div class="picker-apps-grid">
-            ${apps
-              .map(
-                (a) => `
-              <button type="button" class="picker-tile" data-pick-app="${escapeHtml(a.name)}">
-                <img src="${getAppIconSrc(a.name)}" alt="">
-                <span>${escapeHtml(a.name)}</span>
-              </button>
-            `
-              )
-              .join("")}
-          </div>
+          <h3 class="picker-section-title">アプリとつなぐ（${CATALOG.apps.length}種類）</h3>
+          ${groups
+            .map(
+              (g) => `
+            <p class="picker-cat-title">${escapeHtml(g.category)}</p>
+            <div class="picker-apps-grid">
+              ${g.items
+                .map(
+                  (a) => `
+                <button type="button" class="picker-tile" data-pick-app="${escapeHtml(a.name)}">
+                  <img src="${getAppIconSrc(a.name)}" alt="">
+                  <span>${escapeHtml(a.name)}</span>
+                </button>
+              `
+                )
+                .join("")}
+            </div>
+          `
+            )
+            .join("")}
         </div>
-      `
-        : "";
+      `;
+    }
 
     els.pickerContent.innerHTML =
       opsHtml + appsHtml || `<p class="muted-note">見つかりませんでした。</p>`;
@@ -935,7 +1028,11 @@
         const kindMeta = EX.KIND_INFO[s.kind] || EX.KIND_INFO.ai;
         let badge = "";
         if (s.app && s.kind === "output") {
-          badge = `<span class="trace-guard">確認ストップ：${escapeHtml(s.app)} 送信前に確認</span>`;
+          const aInfo = CATALOG.apps.find((a) => a.name === s.app);
+          badge =
+            aInfo && aInfo.draftOnly
+              ? `<span class="trace-guard">確認ストップ：${escapeHtml(s.app)} 下書き作成のみ（自動公開なし）</span>`
+              : `<span class="trace-guard">確認ストップ：${escapeHtml(s.app)} 送信・投稿前に確認</span>`;
         } else if (s.app && s.kind === "input") {
           badge = `<span class="trace-guard">代替入力：${escapeHtml(s.app)} の代わりに材料を使用</span>`;
         } else if (s.kind === "branch") {
@@ -1097,7 +1194,7 @@
           </div>
         </div>`;
     } else if (s.id === "apps") {
-      const featured = ["Gmail", "Google カレンダー", "Slack", "Notion", "LINE公式アカウント", "Canva"];
+      const featured = ["Gmail", "Slack", "X", "Instagram", "note", "LINE公式アカウント", "Notion"];
       visual = `
         <div class="guide-canvas">
           <div class="viz-app-wall">
@@ -1107,7 +1204,7 @@
                   `<span class="viz-app-pill"><img src="${getAppIconSrc(n)}" alt="">${escapeHtml(n)}</span>`
               )
               .join("")}
-            <span class="viz-app-pill">ほか全18アプリ</span>
+            <span class="viz-app-pill">ほか全${CATALOG.apps.length}アプリ</span>
           </div>
         </div>`;
     } else {
@@ -1266,6 +1363,16 @@
       });
     });
     els.paletteAppSearch.addEventListener("input", () => renderPaletteApps(els.paletteAppSearch.value));
+    if (els.paletteCatChips) {
+      els.paletteCatChips.addEventListener("click", (e) => {
+        const chip = e.target.closest("[data-palette-cat]");
+        if (!chip) return;
+        paletteCategory = chip.dataset.paletteCat || "all";
+        els.paletteAppSearch.value = "";
+        renderPaletteCatChips();
+        renderPaletteApps("");
+      });
+    }
 
     els.paletteOpsGrid.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-palette-kind]");
@@ -1449,7 +1556,13 @@
         step.prompt = ex.prompt;
         saveState();
         renderAll();
-        showToast(isRead ? "「読む（受け取る）」に変更しました" : "「書く（確認あり）」に変更しました");
+        showToast(
+          isRead
+            ? "「読む（受け取る）」に変更しました"
+            : app.draftOnly
+            ? "「下書き作成（公開なし）」に変更しました"
+            : "「書く（確認あり）」に変更しました"
+        );
       } else if (act === "change-app") {
         pickerContext = { mode: "change-app", insertIndex: null, stepId: step.id };
         els.pickerSearchInput.value = "";
@@ -1702,7 +1815,9 @@
 
   // 初期化
   initTheme();
+  if (els.ptabApps) els.ptabApps.textContent = `アプリ (${CATALOG.apps.length})`;
   renderPaletteOps();
+  renderPaletteCatChips();
   renderPaletteApps("");
   bindEvents();
   renderAll();
