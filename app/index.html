@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>dandori（ダンドリ）by クロノスエバー｜手順を並べて Claude に渡す</title>
+  <meta name="description" content="起動・受け取る・AIで処理・分ける・出力の5種類の手順を縦に並べるだけで、Claude 用のプロンプトとスキル（SKILL.md）を作成できる無料ツール。">
+  <meta name="theme-color" content="#283593">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23283593'/%3E%3Ctext x='20' y='46' font-family='sans-serif' font-weight='800' font-size='38' fill='%23ffffff'%3Ed%3C/text%3E%3Ccircle cx='49' cy='18' r='6' fill='%23ff6f59'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-left">
+        <a class="brand-lockup" href="../index.html" aria-label="dandori by クロノスエバー トップへ">
+          <span class="brand-wordmark" aria-hidden="true">dandor<span class="brand-i"></span></span>
+          <span class="brand-by">by クロノスエバー</span>
+        </a>
+        <div class="wf-switcher-wrap">
+          <label class="sr-only" for="wf-switcher">保存中のワークフローを切り替え</label>
+          <select id="wf-switcher" class="wf-select" aria-label="保存中のワークフロー"></select>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="btn-new" class="btn btn-primary">＋ 新規作成</button>
+        <button type="button" id="btn-import" class="btn desktop-only">SKILL読込</button>
+        <button type="button" id="btn-undo" class="btn btn-icon desktop-only" title="元に戻す (Ctrl+Z)" aria-label="元に戻す">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+        </button>
+        <button type="button" id="btn-redo" class="btn btn-icon desktop-only" title="やり直す (Ctrl+Shift+Z)" aria-label="やり直す">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/></svg>
+        </button>
+        <button type="button" id="btn-theme" class="btn btn-icon desktop-only" title="ライト／ダーク切替" aria-label="配色テーマを切り替え">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+        </button>
+        <button type="button" id="btn-guide" class="btn desktop-only">使い方</button>
+
+        <div class="more-menu-wrap">
+          <button type="button" id="btn-more" class="btn btn-icon" aria-haspopup="menu" aria-expanded="false" aria-label="その他の操作">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+          </button>
+          <div id="more-menu" class="more-menu" role="menu" hidden>
+            <button type="button" class="btn" data-menu-action="import" role="menuitem">SKILL.md を読み込む</button>
+            <button type="button" class="btn" data-menu-action="duplicate-wf" role="menuitem">このワークフローを複製</button>
+            <button type="button" class="btn" data-menu-action="undo" role="menuitem">元に戻す</button>
+            <button type="button" class="btn" data-menu-action="redo" role="menuitem">やり直す</button>
+            <button type="button" class="btn" data-menu-action="theme" role="menuitem">ライト／ダーク切替</button>
+            <button type="button" class="btn" data-menu-action="guide" role="menuitem">使い方スライドを開く</button>
+            <button type="button" class="btn btn-danger" data-menu-action="delete-wf" role="menuitem">このワークフローを削除</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mobile-pane-bar" aria-label="表示切り替え">
+    <button type="button" class="mobile-pane-btn" data-mobile-tab="builder" aria-selected="true">1. 手順を組む</button>
+    <button type="button" class="mobile-pane-btn" data-mobile-tab="output" aria-selected="false">2. Claude に渡す</button>
+  </nav>
+
+  <main class="workspace" id="workspace" data-mobile-pane="builder">
+    <!-- 左ペイン：縦の路線ビルダー -->
+    <section class="builder-pane" aria-label="手順の組み立て">
+      <div class="wf-title-card">
+        <div class="wf-title-row">
+          <label class="sr-only" for="wf-name-input">ワークフローの名前</label>
+          <input id="wf-name-input" class="wf-title-input" type="text" placeholder="ワークフローの名前を入力" autocomplete="off">
+        </div>
+        <div class="wf-meta-row" id="wf-meta-row"></div>
+        <div class="issues-panel" id="issues-panel" hidden></div>
+      </div>
+
+      <div id="route-list" class="route-list" role="list" aria-label="手順の一覧"></div>
+
+      <div class="add-step-bar">
+        <span class="add-step-label">手順を足す</span>
+        <div class="add-step-btns">
+          <button type="button" class="btn" data-add-kind="input">＋ 受け取る</button>
+          <button type="button" class="btn" data-add-kind="ai">＋ AIで処理</button>
+          <button type="button" class="btn" data-add-kind="branch">＋ 分ける</button>
+          <button type="button" class="btn" data-add-kind="output">＋ 出力</button>
+          <button type="button" class="btn btn-indigo" id="btn-add-app-step">アプリとつなぐ</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右ペイン：Claude に渡す（固定） -->
+    <aside class="output-pane" aria-label="Claude に渡す">
+      <div class="output-head">
+        <div class="output-head-top">
+          <h1 class="output-title">Claude に渡す</h1>
+          <button type="button" id="btn-copy-primary" class="btn btn-primary">コピーする</button>
+        </div>
+        <div class="output-tabs" role="tablist" aria-label="渡し方の切り替え">
+          <button type="button" class="output-tab" id="tab-chat" role="tab" aria-selected="true" aria-controls="panel-chat" tabindex="0">チャットに貼る</button>
+          <button type="button" class="output-tab" id="tab-skill" role="tab" aria-selected="false" aria-controls="panel-skill" tabindex="-1">スキルにする</button>
+          <button type="button" class="output-tab" id="tab-run" role="tab" aria-selected="false" aria-controls="panel-run" tabindex="-1">ここで実行</button>
+        </div>
+      </div>
+
+      <div class="output-body">
+        <!-- パネル1：チャットに貼る -->
+        <div id="panel-chat" role="tabpanel" aria-labelledby="tab-chat">
+          <p class="output-help">どのプランの Claude（Web・スマホ・デスクトップ）でもそのまま貼って使えます。</p>
+          <pre id="chat-output" class="output-code-box" tabindex="0"></pre>
+          <div class="output-actions-row">
+            <button type="button" id="btn-copy-chat" class="btn btn-indigo">手順をコピー</button>
+            <a class="btn" href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Claude を開く ↗</a>
+          </div>
+        </div>
+
+        <!-- パネル2：スキルにする -->
+        <div id="panel-skill" role="tabpanel" aria-labelledby="tab-skill" hidden>
+          <p class="output-help">Claude Code やスキル対応の Claude で <code>/スキル名</code> として繰り返し呼べます。</p>
+          <div class="skill-name-row">
+            <label class="field-label" for="skill-name-input">スキル名（半角英小文字・数字・ハイフン）</label>
+            <input id="skill-name-input" class="text-input" type="text" placeholder="my-workflow" autocomplete="off">
+            <div class="skill-path-hint" id="skill-path-hint">.claude/skills/my-workflow/SKILL.md</div>
+          </div>
+          <pre id="skill-output" class="output-code-box" tabindex="0"></pre>
+          <div class="output-actions-row">
+            <button type="button" id="btn-copy-skill" class="btn btn-indigo">SKILL.md をコピー</button>
+            <button type="button" id="btn-download-skill" class="btn">SKILL.md を保存</button>
+          </div>
+
+          <details class="schedule-box">
+            <summary>毎朝・毎週の自動実行（本格版ガイド）</summary>
+            <div class="schedule-box-body">
+              <p>Claude Code の予約（デスクトップアプリのスケジュール / <code>/schedule</code> / <code>/loop</code>）に下の文を入れると、安全に下書きまで自動で回せます。</p>
+              <pre id="schedule-output" class="schedule-code"></pre>
+              <button type="button" id="btn-copy-schedule" class="btn">予約用の文をコピー</button>
+            </div>
+          </details>
+        </div>
+
+        <!-- パネル3：ここで実行 -->
+        <div id="panel-run" role="tabpanel" aria-labelledby="tab-run" hidden>
+          <p class="output-help" id="run-env-note">材料を貼って流れを試せます。アプリ連携手順も、貼った材料から確認用の案を作れます。</p>
+          <div class="run-header-row">
+            <label class="field-label" for="run-material" style="margin: 0;">試す材料（メール・メモ・議事録など）</label>
+            <button type="button" id="btn-fill-sample" class="mini-chip-btn">見本を入れる</button>
+          </div>
+          <textarea id="run-material" class="text-area" rows="5" placeholder="ここに試したい文章を貼ってください"></textarea>
+          <div class="output-actions-row">
+            <button type="button" id="btn-run-now" class="btn btn-primary">この手順で試す</button>
+            <button type="button" id="btn-copy-with-material" class="btn">材料ごとコピーして Claude へ</button>
+          </div>
+          <div id="run-result" class="run-result-card" hidden></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="app-footer">
+    <span>ブラウザ完結・保存はこの端末のみ（当社へデータは送信されません）。</span>
+    <span>Claude は Anthropic の商標です。dandori は Anthropic・各アプリの会社と提携・公認の関係はありません。各アプリ名・ロゴは各社の商標です。</span>
+  </footer>
+
+  <!-- モーダル1：新規作成 -->
+  <div id="modal-new" class="modal-backdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-new-title">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-new-title">新しくワークフローを作る</h2>
+        <button type="button" class="btn btn-icon btn-ghost" data-close-modal="modal-new" aria-label="閉じる">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label class="field-label" for="new-wf-name">ワークフローの名前（あとから変えられます）</label>
+          <input id="new-wf-name" class="text-input" type="text" placeholder="例：週報の下書きを作る">
+        </div>
+        <div class="field">
+          <span class="field-label">はじめる形を選ぶ</span>
+          <div id="template-grid" class="template-grid"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span style="font-size: var(--fs-xs); color: var(--ink-muted);">前のワークフローは左上の切替からいつでも戻れます。</span>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" class="btn" data-close-modal="modal-new">キャンセル</button>
+          <button type="button" id="btn-confirm-new" class="btn btn-primary">この内容で作る</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル2：アプリ選択（18アプリ） -->
+  <div id="modal-app" class="modal-backdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-app-title">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-app-title">つなぐアプリを選ぶ（18アプリ）</h2>
+        <button type="button" class="btn btn-icon btn-ghost" data-close-modal="modal-app" aria-label="閉じる">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label class="field-label" for="app-search-input">アプリ名で絞り込む</label>
+          <input id="app-search-input" class="text-input" type="search" placeholder="例：Gmail、Slack、Notion、LINE...">
+        </div>
+        <div id="app-picker-list"></div>
+      </div>
+      <div class="modal-footer">
+        <span style="font-size: var(--fs-xs); color: var(--ink-muted);">書き込み手順には「実行前に確認を取る」が自動で入ります。</span>
+        <button type="button" class="btn" data-close-modal="modal-app">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル3：SKILL.md 読み込み（本格版との双方向連携） -->
+  <div id="modal-import" class="modal-backdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-import-title">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-import-title">SKILL.md を読み込んで編集</h2>
+        <button type="button" class="btn btn-icon btn-ghost" data-close-modal="modal-import" aria-label="閉じる">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="output-help">本格版（Claude Code プラグイン）や以前書き出した <code>SKILL.md</code> を貼ると、そのまま手順カードに復元できます。</p>
+        <div class="field">
+          <label class="field-label" for="import-file-input">ファイルから選ぶ（任意）</label>
+          <input id="import-file-input" type="file" accept=".md,.txt,text/markdown,text/plain" class="text-input" style="padding: 8px;">
+        </div>
+        <div class="field">
+          <label class="field-label" for="import-textarea">または SKILL.md の全文を貼る</label>
+          <textarea id="import-textarea" class="text-area" rows="9" placeholder="---&#10;name: my-workflow&#10;..."></textarea>
+        </div>
+        <p id="import-error" style="color: var(--danger); font-size: var(--fs-xs); margin: 6px 0 0;" hidden></p>
+      </div>
+      <div class="modal-footer">
+        <span></span>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" class="btn" data-close-modal="modal-import">キャンセル</button>
+          <button type="button" id="btn-confirm-import" class="btn btn-primary">手順カードへ読み込む</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル4：使い方スライド（5枚） -->
+  <div id="modal-guide" class="modal-backdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-guide-title">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-guide-title">dandori の使い方</h2>
+        <button type="button" class="btn btn-icon btn-ghost" data-close-modal="modal-guide" aria-label="閉じる">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="slide-stage" class="slide-stage" aria-live="polite"></div>
+      </div>
+      <div class="modal-footer">
+        <div id="slide-dots" class="slide-dots" aria-label="スライドの位置"></div>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" id="btn-slide-prev" class="btn">前へ</button>
+          <button type="button" id="btn-slide-next" class="btn btn-indigo">次へ</button>
+          <button type="button" id="btn-slide-try" class="btn btn-primary" hidden>このひな形で試す</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./data/icons.js"></script>
+  <script src="./data/catalog.js"></script>
+  <script src="./exporter.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
